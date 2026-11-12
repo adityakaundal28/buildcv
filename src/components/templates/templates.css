@@ -1,0 +1,408 @@
+/*
+  CV templates.
+  Every size is a multiple of --u, which is 1px when the sheet is A4 width
+  (794px) and shrinks in proportion inside smaller frames. The same markup
+  therefore works as a thumbnail, as the live preview and as the PDF source.
+  All text is real, selectable text in a logical reading order (ATS-safe).
+*/
+.cv-frame {
+  container-type: inline-size;
+  aspect-ratio: 210 / 297;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* Live preview: the sheet grows with its content instead of being cropped to one page. */
+.cv-frame.cv-frame-flow {
+  aspect-ratio: auto;
+  overflow: visible;
+}
+
+.cv-sheet {
+  --u: calc(100cqw / 794);
+  --cv-accent: #1d3f72;
+  --cv-gap: 1;
+  --cv-text: #1c2430;
+  /* Secondary text (dates, contact line) is a lighter tint of the chosen text colour. */
+  --cv-muted: color-mix(in srgb, var(--cv-text) 74%, #fff);
+  /* Type is sized in --t so the text-size setting scales every font size together. */
+  --cv-scale: 1;
+  --t: calc(var(--u) * var(--cv-scale));
+  --cv-pad-y: calc(46 * var(--u));
+  --cv-pad-x: calc(52 * var(--u));
+  box-sizing: border-box;
+  display: grid;
+  /* --cv-pages lets the paged preview stretch side panels to the foot of later pages. */
+  min-height: calc(1122 * var(--u) * var(--cv-pages, 1));
+  background: #fff;
+  color: var(--cv-text);
+  font-size: calc(10.4 * var(--t));
+  line-height: 1.45;
+  text-align: left;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+
+.cv-sheet *,
+.cv-sheet *::before,
+.cv-sheet *::after {
+  box-sizing: border-box;
+}
+
+.cv-sheet[data-font="sans"] {
+  font-family: Arial, Helvetica, sans-serif;
+}
+.cv-sheet[data-font="serif"] {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.cv-sheet[data-font="humanist"] {
+  font-family: Calibri, "Trebuchet MS", Verdana, sans-serif;
+}
+.cv-sheet[data-font="times"] {
+  font-family: "Times New Roman", Times, serif;
+}
+.cv-sheet[data-font="garamond"] {
+  font-family: Garamond, "EB Garamond", "Times New Roman", serif;
+}
+.cv-sheet[data-font="verdana"] {
+  font-family: Verdana, Geneva, sans-serif;
+}
+.cv-sheet[data-size="small"] {
+  --cv-scale: 0.92;
+}
+.cv-sheet[data-size="large"] {
+  --cv-scale: 1.1;
+}
+.cv-sheet[data-spacing="compact"] {
+  --cv-gap: 0.78;
+}
+.cv-sheet[data-spacing="relaxed"] {
+  --cv-gap: 1.22;
+}
+
+.cv-sheet h1,
+.cv-sheet h2,
+.cv-sheet h3,
+.cv-sheet p,
+.cv-sheet ul {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  letter-spacing: 0;
+  line-height: inherit;
+  text-wrap: wrap;
+}
+
+/* ---------- shared pieces ---------- */
+.cv-sheet .cv-single,
+.cv-sheet .cv-main,
+.cv-sheet .cv-side {
+  /* Repeat the padding at the top and bottom of every printed page. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.cv-sheet .cv-single {
+  padding: var(--cv-pad-y) var(--cv-pad-x);
+}
+.cv-sheet .cv-header {
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+}
+.cv-sheet .cv-header-text {
+  flex: 1;
+  min-width: 0;
+}
+.cv-sheet .cv-photo {
+  flex: none;
+  width: calc(78 * var(--u));
+  height: calc(78 * var(--u));
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cv-sheet .cv-name {
+  font-size: calc(25 * var(--t));
+  font-weight: 700;
+  line-height: 1.1;
+}
+.cv-sheet .cv-headline {
+  font-size: calc(12.5 * var(--t));
+  margin-top: calc(4 * var(--u));
+}
+.cv-sheet .cv-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(3 * var(--u)) calc(14 * var(--u));
+  margin-top: calc(8 * var(--u));
+  color: var(--cv-muted);
+  font-size: calc(9.6 * var(--t));
+}
+.cv-sheet .cv-section {
+  margin-top: calc(17 * var(--u) * var(--cv-gap));
+}
+.cv-sheet .cv-section-title {
+  font-size: calc(11.5 * var(--t));
+  font-weight: 700;
+  margin-bottom: calc(7 * var(--u) * var(--cv-gap));
+  break-after: avoid;
+}
+.cv-sheet .cv-entry {
+  break-inside: avoid;
+}
+.cv-sheet .cv-entry + .cv-entry {
+  margin-top: calc(11 * var(--u) * var(--cv-gap));
+}
+.cv-sheet .cv-entry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(12 * var(--u));
+}
+.cv-sheet .cv-entry-title {
+  font-size: calc(10.8 * var(--t));
+  font-weight: 700;
+}
+.cv-sheet .cv-entry-sub {
+  color: var(--cv-muted);
+}
+.cv-sheet .cv-dates {
+  flex: none;
+  color: var(--cv-muted);
+  font-size: calc(9.6 * var(--t));
+  white-space: nowrap;
+}
+.cv-sheet .cv-bullets {
+  margin-top: calc(4 * var(--u) * var(--cv-gap));
+  padding-left: calc(14 * var(--u));
+  list-style: disc;
+}
+.cv-sheet .cv-bullets li + li {
+  margin-top: calc(2.5 * var(--u) * var(--cv-gap));
+}
+.cv-sheet .cv-inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--u)) calc(6 * var(--u));
+  list-style: none;
+}
+.cv-sheet .cv-single .cv-inline-list li:not(:last-child)::after {
+  content: ",";
+}
+.cv-sheet .cv-plain-list {
+  list-style: none;
+}
+.cv-sheet .cv-plain-list li + li {
+  margin-top: calc(3 * var(--u) * var(--cv-gap));
+}
+
+/* ---------- shared two-column frame ---------- */
+.cv-sheet .cv-two {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+}
+.cv-sheet .cv-two .cv-main {
+  grid-column: 2;
+  grid-row: 1;
+  padding: calc(44 * var(--u)) calc(40 * var(--u)) calc(44 * var(--u)) calc(30 * var(--u));
+}
+.cv-sheet .cv-two .cv-side {
+  grid-column: 1;
+  grid-row: 1;
+  padding: calc(44 * var(--u)) calc(22 * var(--u)) calc(44 * var(--u)) calc(30 * var(--u));
+}
+.cv-sheet .cv-two .cv-side .cv-section:first-child {
+  margin-top: 0;
+}
+.cv-sheet .cv-two .cv-contact {
+  flex-direction: column;
+  margin-top: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.cv-sheet .cv-two .cv-side .cv-inline-list {
+  flex-direction: column;
+}
+.cv-sheet .cv-two .cv-name {
+  font-size: calc(27 * var(--t));
+}
+
+/* ---------- Ledger: classic single column, ruled section headings ---------- */
+.cv-ledger .cv-name {
+  color: var(--cv-accent);
+}
+.cv-ledger .cv-section-title {
+  color: var(--cv-accent);
+  border-bottom: calc(1.2 * var(--u)) solid var(--cv-accent);
+  padding-bottom: calc(3 * var(--u));
+}
+
+/* ---------- Quiet: minimal, centred header, headings in the margin ---------- */
+.cv-sheet .cv-quiet {
+  padding: calc(54 * var(--u)) calc(64 * var(--u));
+}
+.cv-quiet .cv-header {
+  justify-content: center;
+  text-align: center;
+}
+.cv-quiet .cv-header-text {
+  flex: 0 1 auto;
+}
+.cv-quiet .cv-name {
+  font-weight: 400;
+  font-size: calc(28 * var(--t));
+}
+.cv-quiet .cv-headline {
+  color: var(--cv-muted);
+}
+.cv-quiet .cv-contact {
+  justify-content: center;
+}
+.cv-quiet .cv-section {
+  display: grid;
+  grid-template-columns: calc(118 * var(--u)) 1fr;
+  gap: calc(18 * var(--u));
+  border-top: calc(1 * var(--u)) solid #d9dee5;
+  padding-top: calc(13 * var(--u) * var(--cv-gap));
+}
+.cv-quiet .cv-section-title {
+  color: var(--cv-accent);
+  font-weight: 400;
+  margin-bottom: 0;
+}
+
+/* ---------- Banner: accent band behind the name ---------- */
+.cv-sheet .cv-banner {
+  padding: 0;
+}
+.cv-banner .cv-header {
+  background: var(--cv-accent);
+  color: #fff;
+  padding: calc(36 * var(--u)) var(--cv-pad-x) calc(30 * var(--u));
+}
+.cv-banner .cv-contact {
+  color: #fff;
+}
+.cv-banner .cv-body {
+  padding: calc(30 * var(--u)) var(--cv-pad-x) var(--cv-pad-y);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.cv-banner .cv-body > .cv-section:first-child {
+  margin-top: 0;
+}
+.cv-banner .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(12.5 * var(--t));
+}
+
+/* ---------- Marlow: traditional, centred, spaced capitals ---------- */
+.cv-marlow .cv-header {
+  justify-content: center;
+  text-align: center;
+  border-bottom: calc(1 * var(--u)) solid var(--cv-text);
+  padding-bottom: calc(14 * var(--u));
+}
+.cv-marlow .cv-header-text {
+  flex: 0 1 auto;
+}
+.cv-marlow .cv-name {
+  font-size: calc(24 * var(--t));
+  letter-spacing: calc(1.5 * var(--u));
+  text-transform: uppercase;
+}
+.cv-marlow .cv-contact {
+  justify-content: center;
+}
+.cv-marlow .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(10.4 * var(--t));
+  letter-spacing: calc(1.6 * var(--u));
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* ---------- Compact: dense, for long careers ---------- */
+.cv-sheet .cv-compact {
+  padding: calc(34 * var(--u)) calc(40 * var(--u));
+  font-size: calc(9.6 * var(--t));
+  line-height: 1.36;
+}
+.cv-compact .cv-name {
+  font-size: calc(21 * var(--t));
+}
+.cv-compact .cv-headline {
+  font-size: calc(11 * var(--t));
+  color: var(--cv-accent);
+  font-weight: 700;
+}
+.cv-compact .cv-section {
+  margin-top: calc(11 * var(--u) * var(--cv-gap));
+}
+.cv-compact .cv-section-title {
+  font-size: calc(10.4 * var(--t));
+  background: color-mix(in srgb, var(--cv-accent) 10%, #fff);
+  color: var(--cv-accent);
+  padding: calc(2 * var(--u)) calc(6 * var(--u));
+  margin-bottom: calc(5 * var(--u) * var(--cv-gap));
+}
+.cv-compact .cv-entry + .cv-entry {
+  margin-top: calc(7 * var(--u) * var(--cv-gap));
+}
+.cv-compact .cv-entry-title {
+  font-size: calc(10 * var(--t));
+}
+
+/* ---------- Harbour: tinted side panel on the left ---------- */
+.cv-harbour .cv-side {
+  background: color-mix(in srgb, var(--cv-accent) 9%, #fff);
+}
+.cv-harbour .cv-headline {
+  color: var(--cv-accent);
+  font-weight: 700;
+}
+.cv-harbour .cv-section-title {
+  color: var(--cv-accent);
+}
+.cv-harbour .cv-main .cv-section-title {
+  border-left: calc(3 * var(--u)) solid var(--cv-accent);
+  padding-left: calc(8 * var(--u));
+}
+
+/* ---------- Slate: dark side panel on the left ---------- */
+.cv-slate .cv-side {
+  background: var(--cv-accent);
+  color: #fff;
+}
+.cv-slate .cv-side .cv-section-title {
+  color: #fff;
+  border-bottom: calc(1 * var(--u)) solid rgb(255 255 255 / 0.45);
+  padding-bottom: calc(3 * var(--u));
+}
+.cv-slate .cv-main .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(12.5 * var(--t));
+}
+.cv-slate .cv-headline {
+  color: var(--cv-muted);
+}
+
+/* ---------- Margin: narrow details column on the right ---------- */
+.cv-sheet .cv-margin {
+  grid-template-columns: 1fr 28%;
+}
+.cv-sheet .cv-margin .cv-main {
+  grid-column: 1;
+  padding: calc(46 * var(--u)) calc(28 * var(--u)) calc(46 * var(--u)) calc(48 * var(--u));
+}
+.cv-sheet .cv-margin .cv-side {
+  grid-column: 2;
+  margin: calc(46 * var(--u)) 0;
+  padding: 0 calc(34 * var(--u)) 0 calc(20 * var(--u));
+  border-left: calc(1.5 * var(--u)) solid var(--cv-accent);
+}
+.cv-margin .cv-name {
+  color: var(--cv-accent);
+}
+.cv-margin .cv-section-title {
+  color: var(--cv-accent);
+}

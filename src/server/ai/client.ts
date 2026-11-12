@@ -1,0 +1,168 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import type { z } from "zod";
+import { PROMPT_VERSION } from "./prompts";
+
+/**
+ * The only module that talks to the AI provider. The API key is read from
+ * the server environment and never reaches the browser.
+ */
+
+export type AiTask = "parse" | "rewrite" | "tailor";
+
+type Effort = "low" | "medium" | "high";
+
+const MODELS: Record<AiTask, string> = {
+  // Transcription is simple and high volume, so it defaults to the cheapest model.
+  parse: process.env.AI_MODEL_PARSE ?? "claude-haiku-5-5",
+  rewrite: process.env.AI_MODEL_REWRITE ?? "claude-sonnet-5-5",
+  tailor: process.env.AI_MODEL_TAILOR ?? process.env.AI_MODEL_REWRITE ?? "claude-sonnet-5-5",
+};
+
+const EFFORT: Record<AiTask, Effort> = {
+  parse: "low",
+  rewrite: (process.env.AI_EFFORT_REWRITE as Effort | undefined) ?? "medium",
+  tailor: (process.env.AI_EFFORT_REWRITE as Effort | undefined) ?? "medium",
+};
+
+const TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS ?? 60_000);
+const MAX_OUTPUT_TOKENS = 16_000;
+
+export class AiError extends Error {
+  constructor(
+    readonly code: "not_configured" | "rate_limited" | "refused" | "truncated" | "invalid_output" | "unavailable",
+    message: string,
+  ) {
+    super(message);
+    this.name = "AiError";
+  }
+}
+
+export function aiConfigured(): boolean {
+  return Boolean(process.env.ANTHROPIC_API_KEY);
+}
+
+let client: Anthropic | undefined;
+
+function getClient(): Anthropic {
+  if (!aiConfigured()) throw new AiError("not_configured", "AI is not configured.");
+  // The SDK retries 408/409/429/5xx and connection errors itself, with backoff.
+  client ??= new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 2 });
+  return client;
+}
+
+// ---- response cache -------------------------------------------------------
+
+const CACHE_MAX = 300;
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const cache = new Map<string, { at: number; value: unknown }>();
+
+function cacheGet(key: string): unknown | undefined {
+  const hit = cache.get(key);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at > CACHE_TTL_MS) {
+    cache.delete(key);
+    return undefined;
+  }
+  return hit.value;
+}
+
+function cacheSet(key: string, value: unknown): void {
+  if (cache.size >= CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, { at: Date.now(), value });
+}
+
+// ---- structured call ------------------------------------------------------
+
+export interface PdfInput {
+  /** Raw PDF bytes, sent to the model for scanned CVs with no extractable text. */
+  pdf: Buffer;
+}
+
+interface StructuredCall<S extends z.ZodType> {
+  task: AiTask;
+  system: string;
+  /** User-turn text. Untrusted content must already be wrapped with wrapUntrusted(). */
+  user: string;
+  schema: S;
+  attachment?: PdfInput;
+}
+
+/**
+ * One request that must return JSON matching `schema`.
+ * Output is constrained by the API and then validated again here.
+ * Logs token usage for cost tracking; never logs prompt or response content.
+ */
+export async function runStructured<S extends z.ZodType>(call: StructuredCall<S>): Promise<z.output<S>> {
+  const model = MODELS[call.task];
+  const key = createHash("sha256")
+    .update([PROMPT_VERSION, call.task, model, call.system, call.user].join("\u0000"))
+    .update(call.attachment?.pdf ?? "")
+    .digest("hex");
+
+  const cached = cacheGet(key);
+  if (cached !== undefined) {
+    console.info("ai call", { task: call.task, model, cached: true });
+    return cached as z.output<S>;
+  }
+
+  const content: Anthropic.ContentBlockParam[] = [];
+  if (call.attachment) {
+    content.push({
+      type: "document",
+      source: { type: "base64", media_type: "application/pdf", data: call.attachment.pdf.toString("base64") },
+    });
+  }
+  content.push({ type: "text", text: call.user });
+
+  const started = Date.now();
+  let response;
+  try {
+    response = await getClient().messages.parse({
+      model,
+      max_tokens: MAX_OUTPUT_TOKENS,
+      // The system prompt is identical on every call for a task, so it is cached.
+      system: [{ type: "text", text: call.system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content }],
+      output_config: { effort: EFFORT[call.task], format: zodOutputFormat(call.schema) },
+    });
+  } catch (error) {
+    if (error instanceof AiError) throw error;
+    if (error instanceof Anthropic.RateLimitError) {
+      throw new AiError("rate_limited", "The AI service is busy.");
+    }
+    if (error instanceof Anthropic.APIError) {
+      console.error("ai call failed", { task: call.task, model, status: error.status, type: error.name });
+      throw new AiError("unavailable", "The AI service returned an error.");
+    }
+    console.error("ai call failed", { task: call.task, model, type: error instanceof Error ? error.name : "unknown" });
+    throw new AiError("unavailable", "The AI service could not be reached.");
+  }
+
+  const { usage } = response;
+  console.info("ai call", {
+    task: call.task,
+    model,
+    ms: Date.now() - started,
+    input_tokens: usage.input_tokens,
+    output_tokens: usage.output_tokens,
+    cache_read_input_tokens: usage.cache_read_input_tokens ?? 0,
+    cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0,
+    stop_reason: response.stop_reason,
+  });
+
+  if (response.stop_reason === "refusal") throw new AiError("refused", "The AI declined this request.");
+  if (response.stop_reason === "max_tokens") throw new AiError("truncated", "The AI response was cut off.");
+
+  // parsed_output is null when the text did not match the schema; validate again regardless.
+  const validated = call.schema.safeParse(response.parsed_output);
+  if (!validated.success) throw new AiError("invalid_output", "The AI response did not match the expected format.");
+
+  cacheSet(key, validated.data);
+  return validated.data;
+}

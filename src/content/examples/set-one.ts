@@ -1,0 +1,438 @@
+import { example, type CvExample } from "./types";
+
+export const setOne: CvExample[] = [
+  example({
+    slug: "student",
+    role: "Student",
+    intro:
+      "A first CV for a sixth-form or college student with little paid work. It leads with education and treats part-time work, volunteering and school responsibilities as real experience.",
+    tips: [
+      "Put education above experience while it is your strongest section.",
+      "Describe part-time and voluntary work the same way you would a full-time job: what you did and how much of it.",
+      "Leave out primary school, hobbies with no relevance, and the word “CV” as a title.",
+    ],
+    templateId: "ledger",
+    name: "Leo Hartley",
+    headline: "A-level Student",
+    location: "Nottingham",
+    phone: "07700 900101",
+    summary:
+      "A-level student predicted ABB in Maths, Business and Geography, with a year of weekend retail work and two years coaching junior football. Punctual, used to handling money, and looking for a part-time role alongside study.",
+    jobs: [
+      [
+        "Weekend Sales Assistant",
+        "Greenfold Garden Centre",
+        "Nottingham",
+        "Sep 2023",
+        "Present",
+        [
+          "Serve around 80 customers a shift on tills and the plant advice desk.",
+          "Restock and water outdoor displays to the weekly plan.",
+          "Trusted to cash up and lock the till room after 6 months.",
+        ],
+      ],
+      [
+        "Volunteer Assistant Coach",
+        "Sherwood Colts Under-9s",
+        "Nottingham",
+        "Sep 2022",
+        "Present",
+        [
+          "Run warm-ups and drills for 14 children every Saturday morning.",
+          "Completed FA safeguarding training and first aid for sport.",
+        ],
+      ],
+    ],
+    education: [
+      ["A-levels: Maths, Business, Geography (predicted ABB)", "Trent Valley Sixth Form", "2023", "2025"],
+      ["9 GCSEs at grades 9 to 5, including Maths (7) and English (6)", "Trent Valley Academy", "2018", "2023"],
+    ],
+    skills: ["Till and card payments", "Customer service", "Microsoft Excel", "Teamwork", "Timekeeping", "First aid"],
+    custom: [["Responsibilities", ["Year 12 student council representative", "Duke of Edinburgh Silver Award, 2023"]]],
+  }),
+  example({
+    slug: "graduate",
+    role: "Graduate",
+    intro:
+      "A CV for a recent graduate applying to entry-level schemes. Degree, placement and a dissertation project carry the weight, backed by part-time work.",
+    tips: [
+      "State your degree class or predicted class; recruiters filter on it.",
+      "Give your placement or internship the same detail as a job, with numbers.",
+      "One project with a clear result beats a list of module names.",
+    ],
+    templateId: "quiet",
+    name: "Hannah Oyelaran",
+    headline: "Economics Graduate",
+    location: "Manchester",
+    phone: "07700 900102",
+    link: "linkedin.com/in/hannah-oyelaran-example",
+    summary:
+      "Economics graduate with a 2:1 from the University of Sheffield and a 12-month placement in a regional bank's credit risk team. Confident with Excel and SQL, and comfortable presenting analysis to non-specialists.",
+    jobs: [
+      [
+        "Credit Risk Placement Analyst",
+        "Pennine Mutual Bank",
+        "Leeds",
+        "Jul 2022",
+        "Jul 2023",
+        [
+          "Monitored a small-business loan book of 1,400 accounts and flagged early arrears each week.",
+          "Rebuilt a monthly arrears report in Excel, cutting preparation from 6 hours to 90 minutes.",
+          "Presented findings on sector exposure to a committee of 8 senior managers.",
+        ],
+      ],
+      [
+        "Student Ambassador",
+        "University of Sheffield",
+        "Sheffield",
+        "Oct 2021",
+        "Jun 2024",
+        [
+          "Led campus tours for groups of up to 25 prospective students on 14 open days.",
+          "Answered applicant questions by phone during two Clearing periods.",
+        ],
+      ],
+    ],
+    education: [
+      [
+        "BSc (Hons) Economics with Employment Experience, 2:1",
+        "University of Sheffield",
+        "2020",
+        "2024",
+        "Dissertation: regional differences in small-business lending after 2020 (72%).",
+      ],
+      ["A-levels: Economics (A), Maths (B), History (B)", "Parrs Wood Sixth Form", "2018", "2020"],
+    ],
+    skills: ["Excel", "SQL", "Stata", "Data analysis", "Report writing", "Presenting", "PowerPoint"],
+  }),
+  example({
+    slug: "software-developer",
+    role: "Software developer",
+    intro:
+      "A mid-level developer CV. Each bullet names the technology, the thing built and the measurable effect, so both a recruiter and an engineer can follow it.",
+    tips: [
+      "List languages and frameworks in a skills section that matches the job advert's wording.",
+      "Say what the software did for users or the business, not only what you coded.",
+      "Link to GitHub or a portfolio only if the work there is current.",
+    ],
+    templateId: "harbour",
+    name: "Tomasz Zielinski",
+    headline: "Full-stack Developer",
+    location: "Bristol",
+    phone: "07700 900103",
+    link: "github.com/tzielinski-example",
+    summary:
+      "Full-stack developer with five years building booking and payments software in TypeScript, React and Node.js. Recently led the rebuild of a checkout used by 40,000 customers a month. Writes tests first and documents as he goes.",
+    jobs: [
+      [
+        "Software Developer",
+        "Farebridge Travel",
+        "Bristol",
+        "Apr 2021",
+        "Present",
+        [
+          "Rebuilt the checkout in React and TypeScript, raising completed bookings by 11%.",
+          "Cut median API response time from 620 ms to 180 ms by adding caching and removing N+1 queries.",
+          "Raised unit and integration test coverage from 48% to 83% across 3 services.",
+          "Mentor 2 junior developers through weekly pairing and code review.",
+        ],
+      ],
+      [
+        "Junior Developer",
+        "Kestrel Digital",
+        "Bath",
+        "Sep 2019",
+        "Mar 2021",
+        [
+          "Delivered 9 client websites and 2 internal tools in JavaScript and PHP.",
+          "Automated deployments with GitHub Actions, removing a 40-minute manual release.",
+          "Fixed 120 accessibility issues to bring a council site to WCAG 2.1 AA.",
+        ],
+      ],
+    ],
+    education: [["BSc (Hons) Computer Science, 2:1", "University of the West of England", "2016", "2019"]],
+    skills: ["TypeScript", "React", "Node.js", "PostgreSQL", "REST APIs", "Jest", "Docker", "AWS", "Git", "CI/CD"],
+    certifications: [["AWS Certified Developer Associate", "Amazon Web Services", "2023"]],
+  }),
+  example({
+    slug: "teacher",
+    role: "Teacher",
+    intro:
+      "A secondary teacher's CV that shows results, responsibilities beyond the classroom and safeguarding training, in the order school leaders look for them.",
+    tips: [
+      "Give your QTS status and subjects near the top.",
+      "Use progress and attainment figures for your classes where you have them.",
+      "Include pastoral and extra-curricular roles; schools hire for both.",
+    ],
+    templateId: "marlow",
+    name: "Priya Raman",
+    headline: "Teacher of Science (QTS)",
+    location: "Leicester",
+    phone: "07700 900104",
+    summary:
+      "Qualified science teacher with six years in an 11 to 18 comprehensive, teaching chemistry to A-level. Head of Year 9 since 2022. GCSE chemistry classes have exceeded target grades in each of the last three years.",
+    jobs: [
+      [
+        "Teacher of Science and Head of Year 9",
+        "Abbey Park School",
+        "Leicester",
+        "Sep 2019",
+        "Present",
+        [
+          "Teach 22 lessons a week across Key Stages 3 to 5, including A-level Chemistry.",
+          "GCSE Chemistry: 78% of pupils achieved grade 5 or above in 2024 against a target of 70%.",
+          "Lead pastoral care for 210 pupils with a team of 8 form tutors.",
+          "Reduced persistent absence in Year 9 from 14% to 9% through weekly family contact.",
+          "Run a STEM club attended by 30 pupils, with 2 teams reaching a regional final.",
+        ],
+      ],
+      [
+        "Trainee Teacher (School Direct)",
+        "Soar Valley College",
+        "Leicester",
+        "Sep 2018",
+        "Jul 2019",
+        [
+          "Taught science to Years 7 to 11 on a 70% timetable by the final term.",
+          "Graded Outstanding in the final placement assessment.",
+        ],
+      ],
+    ],
+    education: [
+      ["PGCE Secondary Science with QTS", "University of Leicester", "2018", "2019"],
+      ["BSc (Hons) Chemistry, 2:1", "University of Birmingham", "2015", "2018"],
+    ],
+    skills: [
+      "Curriculum planning",
+      "Behaviour management",
+      "Assessment for learning",
+      "SEND differentiation",
+      "Pastoral leadership",
+      "Practical science",
+    ],
+    certifications: [["Safeguarding Level 2", "Leicester City Council", "2024"]],
+  }),
+  example({
+    slug: "customer-service",
+    role: "Customer service adviser",
+    intro:
+      "A contact-centre CV built on volumes, satisfaction scores and resolution rates, the numbers team leaders ask about at interview.",
+    tips: [
+      "Give daily contact volumes and your satisfaction or quality score.",
+      "Name the systems you use, such as Zendesk or Salesforce.",
+      "Show one example of fixing a recurring problem, not only handling it.",
+    ],
+    templateId: "banner",
+    name: "Amara Okafor",
+    headline: "Customer Support Team Lead",
+    location: "Leeds",
+    phone: "07700 900123",
+    link: "linkedin.com/in/amara-okafor-example",
+    summary:
+      "Support team lead with six years in high-volume contact centres. Coaches a team of eight advisers, keeps first-contact resolution above target, and turns recurring complaints into fixes the product team can ship.",
+    jobs: [
+      [
+        "Customer Support Team Lead",
+        "Northway Broadband",
+        "Leeds",
+        "Mar 2022",
+        "Present",
+        [
+          "Lead a team of 8 advisers handling around 450 phone and chat contacts a day.",
+          "Raised first-contact resolution from 71% to 84% in a year by rewriting the fault-diagnosis script.",
+          "Cut average new-starter ramp-up from 6 weeks to 4 with a shadowing and call-review plan.",
+          "Report the top five complaint themes to the product team each month; three led to billing fixes.",
+        ],
+      ],
+      [
+        "Senior Customer Adviser",
+        "Harlow Home Insurance",
+        "Bradford",
+        "Jun 2019",
+        "Feb 2022",
+        [
+          "Resolved 40 to 50 claims and policy queries a day with a 94% satisfaction score.",
+          "Handled escalated complaints for the team, closing 9 in 10 without a manager.",
+          "Trained 12 new advisers on the claims system and call-quality standards.",
+        ],
+      ],
+    ],
+    education: [["BA (Hons) Business Management, 2:1", "University of Huddersfield", "2015", "2018"]],
+    skills: [
+      "Team coaching",
+      "Complaint handling",
+      "Zendesk",
+      "Salesforce Service Cloud",
+      "Call quality review",
+      "Rota planning",
+      "Excel reporting",
+    ],
+    certifications: [["ILM Level 3 Award in Leadership and Management", "ILM", "2023"]],
+  }),
+  example({
+    slug: "project-manager",
+    role: "Project manager",
+    intro:
+      "A project manager's CV organised around delivered projects: budget, team size, timescale and outcome for each.",
+    tips: [
+      "For each project give the budget, the team and whether it landed on time.",
+      "Name your method (PRINCE2, Agile) and certification once, in plain words.",
+      "Show stakeholder management with a concrete example, such as a steering group you reported to.",
+    ],
+    templateId: "margin",
+    name: "Daniel Mensah",
+    headline: "Project Manager",
+    location: "Birmingham",
+    phone: "07700 900106",
+    link: "linkedin.com/in/daniel-mensah-example",
+    summary:
+      "PRINCE2-qualified project manager with eight years delivering IT and facilities projects for housing associations. Has run budgets up to £2.4m and teams of 15, with the last six projects delivered on or under budget.",
+    jobs: [
+      [
+        "Project Manager",
+        "Midland Homes Group",
+        "Birmingham",
+        "Jan 2020",
+        "Present",
+        [
+          "Delivered a £2.4m housing-management system replacement for 600 staff, 3 weeks early.",
+          "Managed 6 concurrent projects worth £4.1m in total with a blended team of 15.",
+          "Cut repair-booking time for tenants from 9 minutes to 4 by redesigning the online form.",
+          "Report monthly to a steering group of 5 directors with a one-page status summary.",
+        ],
+      ],
+      [
+        "Project Coordinator",
+        "Arden Facilities Services",
+        "Coventry",
+        "Aug 2016",
+        "Dec 2019",
+        [
+          "Coordinated office moves for 1,100 staff across 4 sites with no lost working days.",
+          "Tracked 200 actions a month and chased owners to keep plans on schedule.",
+          "Negotiated supplier contracts that saved £85,000 over two years.",
+        ],
+      ],
+    ],
+    education: [["BA (Hons) Business and Management, 2:2", "Coventry University", "2012", "2015"]],
+    skills: [
+      "PRINCE2",
+      "Agile delivery",
+      "Budget management",
+      "Risk management",
+      "Stakeholder reporting",
+      "Supplier negotiation",
+      "MS Project",
+      "Jira",
+    ],
+    certifications: [
+      ["PRINCE2 Practitioner", "Axelos", "2019"],
+      ["AgilePM Foundation", "APMG", "2021"],
+    ],
+  }),
+  example({
+    slug: "nurse",
+    role: "Registered nurse",
+    intro:
+      "A registered nurse's CV with NMC registration, ward type, patient numbers and clinical skills set out for a busy ward manager to scan.",
+    tips: [
+      "Put your NMC PIN status and registration field in the opening lines.",
+      "Give bed numbers and patient ratios so readers can picture the ward.",
+      "List clinical competencies as skills, using the names in the job description.",
+    ],
+    templateId: "slate",
+    name: "Grace Adeyemi",
+    headline: "Registered Nurse (Adult)",
+    location: "Newcastle upon Tyne",
+    phone: "07700 900107",
+    summary:
+      "NMC-registered adult nurse with four years on a 28-bed acute medical ward. Regularly takes charge of shifts, mentors student nurses, and led a ward project that reduced medication errors.",
+    jobs: [
+      [
+        "Staff Nurse, Acute Medicine",
+        "Tyne Valley Hospital",
+        "Newcastle upon Tyne",
+        "Sep 2020",
+        "Present",
+        [
+          "Care for up to 8 patients a shift on a 28-bed acute medical ward.",
+          "Take charge of the ward on 2 or 3 shifts a month, coordinating a team of 7.",
+          "Led a double-check process that cut medication errors by 30% in 6 months.",
+          "Mentored 9 student nurses through placements as a practice assessor.",
+        ],
+      ],
+      [
+        "Healthcare Assistant",
+        "Tyne Valley Hospital",
+        "Newcastle upon Tyne",
+        "Jun 2017",
+        "Aug 2020",
+        [
+          "Supported nurses with observations, personal care and mobility for up to 12 patients.",
+          "Worked bank shifts across 5 wards while studying full time.",
+        ],
+      ],
+    ],
+    education: [["BSc (Hons) Adult Nursing, First Class", "Northumbria University", "2017", "2020"]],
+    skills: [
+      "Medication administration",
+      "IV therapy",
+      "NEWS2 observations",
+      "Wound care",
+      "Venepuncture and cannulation",
+      "Discharge planning",
+      "Patient records",
+    ],
+    certifications: [
+      ["Immediate Life Support", "Resuscitation Council UK", "2024"],
+      ["Practice Assessor", "Northumbria University", "2022"],
+    ],
+  }),
+  example({
+    slug: "retail-assistant",
+    role: "Retail assistant",
+    intro:
+      "A shop-floor CV that turns everyday retail work into evidence: sales against target, stock accuracy and keyholder trust.",
+    tips: [
+      "Mention targets you met and by how much.",
+      "Keyholder, cashing-up and training duties show trust; include them.",
+      "Keep it to one page unless you have managed a store.",
+    ],
+    templateId: "compact",
+    name: "Sofia Marchetti",
+    headline: "Senior Sales Assistant",
+    location: "Cardiff",
+    phone: "07700 900108",
+    summary:
+      "Senior sales assistant with five years in fashion and homeware retail. Keyholder for two years, regularly the store's top seller, and the person new starters shadow in their first week.",
+    jobs: [
+      [
+        "Senior Sales Assistant",
+        "Lark & Linen",
+        "Cardiff",
+        "May 2021",
+        "Present",
+        [
+          "Top seller in a team of 11 for 7 of the last 12 months.",
+          "Open and close the store as keyholder 3 days a week, including cashing up.",
+          "Trained 14 new starters on the till, returns and loyalty scheme.",
+          "Raised loyalty sign-ups from 18% to 31% of transactions by changing the till prompt.",
+        ],
+      ],
+      [
+        "Sales Assistant",
+        "Bayside Outfitters",
+        "Cardiff",
+        "Jun 2019",
+        "Apr 2021",
+        [
+          "Served up to 120 customers a shift across tills, fitting rooms and click-and-collect.",
+          "Completed weekly stock counts with 99% accuracy.",
+          "Rebuilt window and table displays to the monthly visual merchandising guide.",
+        ],
+      ],
+    ],
+    education: [["BTEC Level 3 Business, Distinction Merit", "Cardiff and Vale College", "2017", "2019"]],
+    skills: ["Sales", "Visual merchandising", "Till and cash handling", "Stock control", "Staff training", "Returns and complaints"],
+  }),
+];
