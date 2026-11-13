@@ -8,6 +8,7 @@ import { BuilderProvider, useBuilder, type SaveState } from "@/lib/builder/store
 import { emptyDraft } from "@/lib/builder/storage";
 import { cn } from "@/lib/utils";
 import { DesignControls } from "./design-controls";
+import { AiAssist } from "./ai-assist";
 import { StepHeading } from "./parts";
 import { DetailsStep } from "./steps/details-step";
 import { ExperienceStep } from "./steps/experience-step";
@@ -45,7 +46,7 @@ const saveText: Record<SaveState, string> = {
 };
 
 function BuilderShell() {
-  const { cv, settings, step, setStep, saveState, replaceDraft, updateSettings } = useBuilder();
+  const { cv, settings, step, setStep, saveState, cloudState, replaceDraft, updateSettings } = useBuilder();
   const [previewOpen, setPreviewOpen] = useState(false);
   const formTop = useRef<HTMLDivElement>(null);
   const Step = steps[step]?.component ?? TemplateStep;
@@ -129,7 +130,10 @@ function BuilderShell() {
               <div className="h-40 w-full animate-pulse rounded-xl bg-desk-deep" />
             </div>
           ) : (
-            <Step />
+            <>
+              <AiAssist />
+              <Step />
+            </>
           )}
 
           <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-5">
@@ -143,7 +147,13 @@ function BuilderShell() {
               role="status"
               className={cn("ml-auto text-sm", saveState === "failed" ? "font-semibold text-pen" : "text-ink-soft")}
             >
-              {saveText[saveState]}
+              {saveState === "saved" && cloudState === "synced"
+                ? "Saved to your account"
+                : saveState === "saved" && cloudState === "syncing"
+                  ? "Saved here. Saving to your account…"
+                  : saveState === "saved" && cloudState === "error"
+                    ? "Saved in this browser. Could not save to your account yet."
+                    : saveText[saveState]}
             </p>
           </div>
         </div>

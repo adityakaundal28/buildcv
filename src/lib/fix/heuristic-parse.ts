@@ -33,6 +33,22 @@ const DATE = `(?:(?:${MONTH}\\s+)?\\d{4}|\\d{1,2}[/.]\\d{4})`;
 const DATE_RANGE = new RegExp(`(${DATE})\\s*(?:-|–|—|to|until)\\s*(${DATE}|present|current|now|ongoing|to date)`, "i");
 const SINGLE_DATE = new RegExp(`\\b(${DATE})\\b`, "i");
 
+/** Looser matches for headings worded differently from the exact titles above ("Educational Qualification", "Academic Details"). */
+const LOOSE_HEADINGS: [Exclude<SectionKey, "other">, RegExp][] = [
+  ["contact", /^(personal|contact|candidate)\s+(details|information|data|particulars|info)$|^declaration$|^personal$/],
+  ["education", /^(educational?|academic|scholastic)\b|^education\b|^qualifications?$/],
+  ["experience", /\b(work|professional|employment|career|job|internship)s?\s+(experience|history|record|background)$|^(experience|internships?|work)$/],
+  ["summary", /^(career|professional|personal|job)?\s*(objectives?|summary|statement|profile|overview)$|^about\s+me$/],
+  ["skills", /^((key|core|technical|professional|computer|soft|it|additional|other|relevant)\s+)?(skills?|competenc(y|ies)|expertise)(\s+(set|summary|profile|and\s+\w+))?$|^technical\s+proficiency$|^strengths?$/],
+  ["certifications", /^(certifications?|certificates?|courses?|trainings?|workshops?)(\s+(and|&)\s+\w+)?$|^licen[cs]es?$/],
+  ["languages", /^languages?(\s+known)?$/],
+];
+
+/** "Date of Birth: ...", "Address: ..." and similar lines belong to personal details, never to the summary. */
+const PERSONAL_LABEL = /^(?:permanent |present |current |postal |residential )?(?:address|mobile(?: no\.?| number)?|phone(?: no\.?)?|contact(?: no\.?| number)?|e-?mail(?: id)?|dob|d\.o\.b\.?|date of birth|nationality|marital status|gender|sex|father'?s? name|mother'?s? name|religion|category|caste|location|city|linkedin|passport(?: no\.?)?|languages? known|hobbies|domicile)\s*[:\-–]/i;
+
+const KEYED_LINE = /^[A-Za-z][A-Za-z .'/()-]{1,30}\s*[:\-–]\s*\S/;
+
 function headingKey(line: string): { key: SectionKey; title: string } | undefined {
   const cleaned = line.replace(/[:_*#|]/g, " ").replace(/&/g, "and").replace(/\s+/g, " ").trim();
   if (!cleaned || cleaned.length > 40 || /\d/.test(cleaned)) return undefined;
@@ -41,6 +57,12 @@ function headingKey(line: string): { key: SectionKey; title: string } | undefine
     if (names.includes(lower)) return { key, title: cleaned };
   }
   if (OTHER_HEADINGS.includes(lower)) return { key: "other", title: titleCase(cleaned) };
+  // Looser wording only counts for a short line that stands alone like a heading (no sentence punctuation).
+  if (wordCount(cleaned) <= 5 && !/[.!?,]$/.test(line.trim()) && !/^[a-z]/.test(line.trim())) {
+    for (const [key, pattern] of LOOSE_HEADINGS) {
+      if (pattern.test(lower)) return { key, title: cleaned };
+    }
+  }
   return undefined;
 }
 
@@ -90,7 +112,9 @@ function toEntries(lines: string[]): Entry[] {
       current.bullets.push(stripBullet(raw));
     } else if (looksLikeHeader) {
       const datedAlready = current?.header.some((item) => DATE_RANGE.test(item)) ?? false;
-      if (!current || current.bullets.length > 0 || current.header.length >= 3 || (datedAlready && datedSoon)) {
+      const anyDate = (item: string) => DATE_RANGE.test(item) || SINGLE_DATE.test(item);
+      const secondDated = !datedAlready && anyDate(line) && (current?.header.some(anyDate) ?? false);
+      if (!current || current.bullets.length > 0 || current.header.length >= 3 || (datedAlready && datedSoon) || secondDated) {
         current = { header: [], bullets: [] };
         entries.push(current);
       }
@@ -129,7 +153,7 @@ function splitHeader(header: string[]): { parts: string[]; start: string; end: s
     }
     rest
       .split(/\s+[|•·–—]\s+|\s+-\s+|\s+at\s+|,\s+|\t+/)
-      .map((part) => part.replace(/^[\s,|()–—-]+|[\s,|()–—-]+$/g, ""))
+      .map((part) => part.replace(/\s+/g, " ").replace(/^[\s,|()–—-]+|[\s,|()–—-]+$/g, ""))
       .filter(Boolean)
       .forEach((part) => parts.push(part));
   }
@@ -175,16 +199,35 @@ export function heuristicParse(text: string): CvDocument {
       url,
     }));
 
+  // A "Personal Profile" made of "Label: value" lines is personal details, not a summary.
+  const summaryBlocks = sections
+    .filter((item) => item.key === "summary")
+    .map((item) => item.lines.map((line) => stripBullet(line)).filter(Boolean));
+  const isDetails = (block: string[]) =>
+    block.length > 0 && block.filter((line) => PERSONAL_LABEL.test(line)).length >= Math.ceil(block.length / 2);
+  const rawSummary = summaryBlocks.filter((block) => !isDetails(block)).flat();
+  const detailsFromSummary = summaryBlocks.filter(isDetails).flat();
+  const personalLines = [
+    ...intro.map((line) => line.trim()).filter((line) => PERSONAL_LABEL.test(line)),
+    ...section("contact").map((line) => stripBullet(line)).filter(Boolean),
+    ...detailsFromSummary,
+  ];
+  const personalValue = (label: RegExp) => {
+    const line = personalLines.find((item) => label.test(item));
+    return line ? line.replace(/^[^:\-–]*[:\-–]\s*/, "").trim() : "";
+  };
+  const location = personalValue(/^(?:permanent |present |current |postal |residential )?(?:address|location|city)\s*[:\-–]/i);
+
   const plainIntro = intro
     .map((line) => line.trim())
-    .filter((line) => line && !EMAIL.test(line) && !PHONE.test(line) && !URL.test(line));
+    .filter((line) => line && !EMAIL.test(line) && !PHONE.test(line) && !URL.test(line) && !PERSONAL_LABEL.test(line));
   const fullName = plainIntro.find((line) => wordCount(line) <= 5 && !/\d/.test(line)) ?? "";
   const afterName = plainIntro.slice(plainIntro.indexOf(fullName) + 1);
   const headline = afterName.find((line) => wordCount(line) <= 8 && !/[.!?]$/.test(line)) ?? "";
   const leftover = afterName.filter((line) => line !== headline && wordCount(line) > 8);
 
   // ---- sections ----
-  const summaryLines = section("summary").map((line) => stripBullet(line)).filter(Boolean);
+  const summaryLines = rawSummary;
   const summary = (summaryLines.length ? summaryLines : leftover).join(" ");
 
   const experience = toEntries(section("experience")).map((entry, index) => {
@@ -225,22 +268,31 @@ export function heuristicParse(text: string): CvDocument {
       return { id: `cert-${index + 1}`, name, issuer: "", year };
     });
 
-  const languages = splitList(section("languages")).map((item, index) => {
+  const knownLanguages = personalValue(/^languages? known\s*[:\-–]/i);
+  const languageLines = [...section("languages"), ...(knownLanguages ? [knownLanguages] : [])];
+  const languages = splitList(languageLines).map((item, index) => {
     const match = /^(.+?)\s*(?:\(([^)]+)\)|[-–:]\s*(.+))?$/.exec(item);
     return { id: `lang-${index + 1}`, name: match?.[1]?.trim() ?? item, level: (match?.[2] ?? match?.[3] ?? "").trim() };
   });
 
-  const custom = sections
+  const personalDetails = personalLines
+    .filter((line) => KEYED_LINE.test(line))
+    .filter((line) => !/^(?:permanent |present |current |postal |residential )?(?:address|mobile|phone|contact|e-?mail|location|city|linkedin|languages? known)/i.test(line));
+
+  const custom = [
+    ...(personalDetails.length ? [{ id: "custom-personal", title: "Personal details", items: personalDetails.slice(0, 12) }] : []),
+    ...sections
     .filter((item) => item.key === "other" && !/^references$/i.test(item.title))
     .map((item, index) => ({
       id: `custom-${index + 1}`,
       title: item.title,
       items: item.lines.map((line) => stripBullet(line)).filter(Boolean).slice(0, 12),
     }))
-    .filter((item) => item.items.length > 0);
+    .filter((item) => item.items.length > 0),
+  ];
 
   return clampCv({
-    basics: { fullName, headline, email, phone, location: "", links },
+    basics: { fullName, headline, email, phone, location, links },
     summary,
     experience,
     education,

@@ -95,3 +95,16 @@ export const CompactTemplate = singleColumn("cv-compact");
 export const HarbourTemplate = twoColumn("cv-harbour");
 export const SlateTemplate = twoColumn("cv-slate");
 export const MarginTemplate = twoColumn("cv-margin");
+
+// Single column
+export const MeridianTemplate = singleColumn("cv-meridian");
+export const PinnacleTemplate = singleColumn("cv-pinnacle");
+export const ChapterTemplate = singleColumn("cv-chapter");
+export const RibbonTemplate = singleColumn("cv-ribbon");
+export const TimelineTemplate = singleColumn("cv-timeline");
+export const BoxedTemplate = singleColumn("cv-boxed");
+// Two columns
+export const CoastalTemplate = twoColumn("cv-coastal");
+export const NordicTemplate = twoColumn("cv-nordic");
+export const OxfordTemplate = twoColumn("cv-oxford");
+export const PrismTemplate = twoColumn("cv-prism");

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
 import { ButtonLink } from "@/components/ui/button";
+import { AuthButton } from "./auth-button";
+import { SiteNav } from "./site-nav";
 import { ThemeToggle } from "./theme-toggle";
 
 export function Logo({ onDark = false }: { onDark?: boolean }) {
@@ -28,23 +29,26 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
 export function SiteHeader() {
   return (
     <header className="border-b border-line bg-desk">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 md:gap-x-8">
         <Logo />
-        <nav aria-label="Main" className="order-3 w-full md:order-none md:w-auto">
-          <ul className="-mx-2 flex flex-wrap items-center gap-x-1 text-[0.95rem] font-medium">
-            {site.nav.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="block rounded-md px-2 py-1.5 hover:bg-desk-deep">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="ml-auto flex items-center gap-3">
-          <ButtonLink href="/how-to-use" variant="secondary">
+        <SiteNav />
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div
+            role="status"
+            aria-label="AI assistant, coming soon"
+            title="AI assistant is coming soon"
+            className="flex cursor-not-allowed select-none items-center gap-1.5 rounded-lg border-2 border-dashed border-line px-2 py-1.5 text-sm font-medium text-ink/60 sm:gap-2 sm:px-3 sm:text-[0.95rem]"
+          >
+            <span aria-hidden="true">✨</span>
+            <span className="hidden sm:inline">AI Assistant</span>
+            <span className="rounded-full bg-desk-deep px-1.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide sm:px-2 sm:text-xs">
+              Soon
+            </span>
+          </div>
+          <ButtonLink href="/how-to-use" variant="secondary" className="hidden sm:inline-flex">
             How to use
           </ButtonLink>
+          <AuthButton />
           <ThemeToggle />
         </div>
       </div>

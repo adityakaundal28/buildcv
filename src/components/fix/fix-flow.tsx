@@ -9,11 +9,14 @@ import { CvPreview } from "@/components/templates/cv-preview";
 import { Button } from "@/components/ui/button";
 import { TextAreaField } from "@/components/ui/field";
 import { loadDraft, saveDraft } from "@/lib/builder/storage";
-import { defaultSettings, type CvDocument, type CvSettings } from "@/lib/cv/schema";
+import { saveHistory } from "@/lib/supabase/cloud";
+import { useSession } from "@/lib/supabase/use-session";
+import { defaultSettings, fitCv, type CvDocument, type CvSettings } from "@/lib/cv/schema";
 import { applyChanges, currentText, type Change } from "@/lib/fix/changes";
 import type { KeywordGap } from "@/lib/fix/keywords";
 import { scoreCv, type Finding } from "@/lib/scoring";
 import { ChangeList, type Decision } from "./change-list";
+import { EditHint } from "./edit-hint";
 import { UploadDrop } from "./upload-drop";
 
 interface ParseResponse {
@@ -43,7 +46,7 @@ type RewriteEvent =
 const NETWORK_ERROR = "No connection to the server. Check your internet and try again.";
 
 /** Sends the file with upload progress, which fetch cannot report. */
-function uploadCv(file: File, onProgress: (percent: number) => void): Promise<ParseResponse> {
+function uploadCvOnce(file: File, onProgress: (percent: number) => void): Promise<ParseResponse> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file);
@@ -56,11 +59,31 @@ function uploadCv(file: File, onProgress: (percent: number) => void): Promise<Pa
     request.onload = () => {
       const body = request.response as (ParseResponse & { error?: string }) | null;
       if (request.status >= 200 && request.status < 300 && body) resolve(body);
-      else reject(new Error(body?.error ?? "Something went wrong while reading that file. Try again in a moment."));
+      else if (body?.error) reject(new Error(body.error));
+      else if (request.status === 413)
+        reject(new Error("That file is too large for the server. Export a smaller PDF (under 4 MB) and try again."));
+      else if (request.status === 502 || request.status === 504)
+        reject(new UploadRetryable("The server took too long to read that file."));
+      else reject(new Error("Something went wrong while reading that file. Try again in a moment."));
     };
-    request.onerror = () => reject(new Error(NETWORK_ERROR));
+    request.onerror = () => reject(new UploadRetryable(NETWORK_ERROR));
+    request.ontimeout = () => reject(new UploadRetryable("The server took too long to answer. Try again."));
+    request.timeout = 120_000;
     request.send(form);
   });
+}
+
+/** A failure that is worth one automatic retry (dropped connection, gateway timeout). */
+class UploadRetryable extends Error {}
+
+async function uploadCv(file: File, onProgress: (percent: number) => void): Promise<ParseResponse> {
+  try {
+    return await uploadCvOnce(file, onProgress);
+  } catch (error) {
+    if (!(error instanceof UploadRetryable)) throw error;
+    // The server may have been cold-starting; one more try usually succeeds.
+    return uploadCvOnce(file, onProgress);
+  }
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -87,6 +110,7 @@ function Notices({ items }: { items: string[] }) {
 
 export function FixFlow() {
   const router = useRouter();
+  const { user } = useSession();
   const [upload, setUpload] = useState<{ busy: boolean; progress: number | null; error: string }>({
     busy: false,
     progress: null,
@@ -251,11 +275,16 @@ export function FixFlow() {
     const existing = loadDraft();
     const hasWork = Boolean(existing.cv.basics.fullName || existing.cv.experience.length || existing.cv.summary);
     if (hasWork && !window.confirm("This replaces the CV currently saved in the builder. Continue?")) return;
-    if (!saveDraft({ cv, settings, step: 0 })) {
+    if (!saveDraft({ cv: fitCv(cv), settings, step: 0 })) {
       window.alert("Your browser would not save the CV. Allow site storage for this site and try again.");
       return;
     }
-    router.push("/builder");
+    const historyId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "";
+    if (user && historyId) {
+      // Best effort: the history row appears once the table exists; opening the builder never waits for it.
+      void saveHistory(user.id, historyId, "fix", { cv: fitCv(cv), settings, step: 0 }).catch(() => undefined);
+    }
+    router.push(`/builder?from=fix${historyId ? `&h=${historyId}` : ""}`);
   }
 
   if (!parsed || !cv || !score || !initialScore) {
@@ -290,7 +319,7 @@ export function FixFlow() {
 
   return (
     <div ref={resultTop} className="mx-auto max-w-[88rem] scroll-mt-4 px-4 pb-16 pt-8 sm:px-5">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="min-w-0">
           <h1 className="text-4xl font-extrabold">Your CV, scored</h1>
           <p className="mt-2 text-ink-soft">
@@ -483,15 +512,18 @@ export function FixFlow() {
             cv={cv}
             settings={settings}
             actions={
-              <button
-                type="button"
-                onClick={openInBuilder}
-                title="Edit and download this CV in the builder"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border-2 border-ink bg-marker px-2.5 font-semibold text-on-marker hover:bg-marker-deep"
-              >
-                <Pencil size={15} aria-hidden="true" />
-                Edit
-              </button>
+              <>
+                <EditHint />
+                <button
+                  type="button"
+                  onClick={openInBuilder}
+                  title="Edit and download this CV in the builder"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border-2 border-ink bg-marker px-2.5 font-semibold text-on-marker hover:bg-marker-deep"
+                >
+                  <Pencil size={15} aria-hidden="true" />
+                  Edit
+                </button>
+              </>
             }
           >
             <DesignControls

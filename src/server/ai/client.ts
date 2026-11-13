@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { z } from "zod";
+import { z } from "zod";
 import { PROMPT_VERSION } from "./prompts";
 
 /**
@@ -29,6 +29,9 @@ const EFFORT: Record<AiTask, Effort> = {
 
 const TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS ?? 60_000);
 const MAX_OUTPUT_TOKENS = 16_000;
+// Serverless hosts (Netlify: 10 s default, 26 s max) kill slow requests without a clean reply, so the
+// upload-read step gives the AI a short deadline and falls back to the rule-based reader.
+const PARSE_TIMEOUT_MS = Number(process.env.AI_PARSE_TIMEOUT_MS ?? 8_000);
 
 export class AiError extends Error {
   constructor(
@@ -40,14 +43,34 @@ export class AiError extends Error {
   }
 }
 
-export function aiConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+/**
+ * Which provider answers. Gemini has a free tier, so it is used when it is asked for
+ * (AI_PROVIDER=gemini) or when it is the only key present. Otherwise Anthropic.
+ */
+function provider(): "gemini" | "anthropic" | "none" {
+  const gemini = Boolean(process.env.GEMINI_API_KEY);
+  const anthropic = Boolean(process.env.ANTHROPIC_API_KEY);
+  if (process.env.AI_PROVIDER === "gemini" && gemini) return "gemini";
+  if (process.env.AI_PROVIDER === "anthropic" && anthropic) return "anthropic";
+  if (anthropic) return "anthropic";
+  if (gemini) return "gemini";
+  return "none";
 }
+
+export function aiConfigured(): boolean {
+  return provider() !== "none";
+}
+
+/** Tried in order; a model that is retired (404) or overloaded (503) falls through to the next. */
+const GEMINI_MODELS = [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash"].filter(
+  (name, index, all): name is string => Boolean(name) && all.indexOf(name) === index,
+);
+const GEMINI_MODEL = GEMINI_MODELS[0];
 
 let client: Anthropic | undefined;
 
 function getClient(): Anthropic {
-  if (!aiConfigured()) throw new AiError("not_configured", "AI is not configured.");
+  if (provider() !== "anthropic") throw new AiError("not_configured", "AI is not configured.");
   // The SDK retries 408/409/429/5xx and connection errors itself, with backoff.
   client ??= new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 2 });
   return client;
@@ -93,13 +116,83 @@ interface StructuredCall<S extends z.ZodType> {
   attachment?: PdfInput;
 }
 
+interface GeminiResponse {
+  candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+}
+
+/** One structured request to the Gemini REST API. Returns the parsed JSON, not yet validated. */
+async function geminiStructured(call: StructuredCall<z.ZodType>): Promise<unknown> {
+  const parts: Record<string, unknown>[] = [];
+  if (call.attachment) {
+    parts.push({ inlineData: { mimeType: "application/pdf", data: call.attachment.pdf.toString("base64") } });
+  }
+  parts.push({ text: call.user });
+
+  const { $schema: _ignored, ...jsonSchema } = z.toJSONSchema(call.schema) as Record<string, unknown>;
+  void _ignored;
+  const started = Date.now();
+  const deadline = AbortSignal.timeout(call.task === "parse" && !call.attachment ? PARSE_TIMEOUT_MS : TIMEOUT_MS);
+  const requestBody = JSON.stringify({
+    systemInstruction: { parts: [{ text: call.system }] },
+    contents: [{ role: "user", parts }],
+    generationConfig: {
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      responseMimeType: "application/json",
+      responseJsonSchema: jsonSchema,
+    },
+  });
+  let response: Response | undefined;
+  let usedModel = GEMINI_MODEL;
+  for (const name of GEMINI_MODELS) {
+    usedModel = name;
+    try {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+        body: requestBody,
+        signal: deadline,
+      });
+    } catch (error) {
+      console.error("ai call failed", { task: call.task, model: name, type: error instanceof Error ? error.name : "unknown" });
+      throw new AiError("unavailable", "The AI service could not be reached.");
+    }
+    if (response.ok || ![404, 429, 503].includes(response.status)) break;
+  }
+  if (!response || response.status === 429) throw new AiError("rate_limited", "The AI service is busy.");
+  if (!response.ok) {
+    console.error("ai call failed", { task: call.task, model: usedModel, status: response.status });
+    throw new AiError("unavailable", "The AI service returned an error.");
+  }
+
+  const body = (await response.json()) as GeminiResponse;
+  const candidate = body.candidates?.[0];
+  console.info("ai call", {
+    task: call.task,
+    model: usedModel,
+    ms: Date.now() - started,
+    input_tokens: body.usageMetadata?.promptTokenCount ?? 0,
+    output_tokens: body.usageMetadata?.candidatesTokenCount ?? 0,
+    stop_reason: candidate?.finishReason,
+  });
+  if (candidate?.finishReason === "MAX_TOKENS") throw new AiError("truncated", "The AI response was cut off.");
+  const text = candidate?.content?.parts?.map((part) => part.text ?? "").join("");
+  if (!text) throw new AiError("refused", "The AI declined this request.");
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new AiError("invalid_output", "The AI response did not match the expected format.");
+  }
+}
+
 /**
  * One request that must return JSON matching `schema`.
  * Output is constrained by the API and then validated again here.
  * Logs token usage for cost tracking; never logs prompt or response content.
  */
 export async function runStructured<S extends z.ZodType>(call: StructuredCall<S>): Promise<z.output<S>> {
-  const model = MODELS[call.task];
+  const useGemini = provider() === "gemini";
+  const model = useGemini ? GEMINI_MODEL : MODELS[call.task];
   const key = createHash("sha256")
     .update([PROMPT_VERSION, call.task, model, call.system, call.user].join("\u0000"))
     .update(call.attachment?.pdf ?? "")
@@ -109,6 +202,13 @@ export async function runStructured<S extends z.ZodType>(call: StructuredCall<S>
   if (cached !== undefined) {
     console.info("ai call", { task: call.task, model, cached: true });
     return cached as z.output<S>;
+  }
+
+  if (useGemini) {
+    const validated = call.schema.safeParse(await geminiStructured(call));
+    if (!validated.success) throw new AiError("invalid_output", "The AI response did not match the expected format.");
+    cacheSet(key, validated.data);
+    return validated.data;
   }
 
   const content: Anthropic.ContentBlockParam[] = [];

@@ -1,4 +1,5 @@
 import { AlignmentType, BorderStyle, Document, HeadingLevel, Packer, Paragraph, TabStopType, TextRun } from "docx";
+import { pageSpec } from "@/lib/cv/page";
 import type { CvDocument, CvSettings } from "@/lib/cv/schema";
 
 const FONTS: Record<CvSettings["font"], string> = {
@@ -14,7 +15,12 @@ const FONTS: Record<CvSettings["font"], string> = {
 const SIZE_SCALE: Record<CvSettings["fontSize"], number> = { small: 0.92, normal: 1, large: 1.1 };
 
 /** Right-aligned tab stop at the text width of an A4 page with 2cm margins (in twips). */
-const RIGHT_TAB = 9638;
+const A4_RIGHT_TAB = 9638;
+
+/** Line spacing in 240ths of a line, per line-height setting. */
+const LINE: Record<CvSettings["lineHeight"], number> = { tight: 220, normal: 240, relaxed: 276, loose: 312 };
+/** Space before headings and entries, per spacing setting. */
+const GAP: Record<CvSettings["spacing"], number> = { compact: 0.78, normal: 1, relaxed: 1.22, spacious: 1.55 };
 
 function range(start: string, end: string, current = false): string {
   const finish = current ? "Present" : end;
@@ -31,19 +37,23 @@ export async function renderCvDocx(cv: CvDocument, settings: CvSettings): Promis
   const font = FONTS[settings.font];
   const text = settings.textColor.replace("#", "");
   const sz = (halfPoints: number) => Math.round(halfPoints * SIZE_SCALE[settings.fontSize]);
+  const page = pageSpec(settings.pageSize);
+  const RIGHT_TAB = A4_RIGHT_TAB + page.twipsW - pageSpec("a4").twipsW;
+  const line = LINE[settings.lineHeight];
+  const gap = GAP[settings.spacing];
   const children: Paragraph[] = [];
 
   const sectionHeading = (title: string) =>
     new Paragraph({
       heading: HeadingLevel.HEADING_2,
-      spacing: { before: 280, after: 100 },
+      spacing: { before: Math.round(280 * gap), after: Math.round(100 * gap), line },
       border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: accent, space: 2 } },
       children: [new TextRun({ text: title, bold: true, size: sz(24), color: accent, font })],
     });
 
   const entryHead = (title: string, dates: string) =>
     new Paragraph({
-      spacing: { before: 140 },
+      spacing: { before: Math.round(140 * gap), line },
       tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
       children: [
         new TextRun({ text: title, bold: true, size: sz(22), font, color: text }),
@@ -52,10 +62,10 @@ export async function renderCvDocx(cv: CvDocument, settings: CvSettings): Promis
     });
 
   const plain = (value: string, color = text) =>
-    new Paragraph({ children: [new TextRun({ text: value, size: sz(21), font, color })] });
+    new Paragraph({ spacing: { line }, children: [new TextRun({ text: value, size: sz(21), font, color })] });
 
   const bullet = (value: string) =>
-    new Paragraph({ bullet: { level: 0 }, spacing: { before: 40 }, children: [new TextRun({ text: value, size: sz(21), font, color: text })] });
+    new Paragraph({ bullet: { level: 0 }, spacing: { before: Math.round(40 * gap), line }, children: [new TextRun({ text: value, size: sz(21), font, color: text })] });
 
   const { basics } = cv;
   children.push(
@@ -72,7 +82,7 @@ export async function renderCvDocx(cv: CvDocument, settings: CvSettings): Promis
     children.push(
       new Paragraph({
         alignment: AlignmentType.LEFT,
-        spacing: { before: 80 },
+        spacing: { before: Math.round(80 * gap), line },
         children: [new TextRun({ text: contact.join("  |  "), size: sz(20), color: "555555", font })],
       }),
     );
@@ -123,7 +133,7 @@ export async function renderCvDocx(cv: CvDocument, settings: CvSettings): Promis
     title: `${basics.fullName} CV`,
     sections: [
       {
-        properties: { page: { margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
+        properties: { page: { size: { width: page.twipsW, height: page.twipsH }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
         children,
       },
     ],

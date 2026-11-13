@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 import { templates } from "@/components/templates/registry";
-import type { CvFont, CvFontSize, CvSettings, CvSpacing } from "@/lib/cv/schema";
+import { PAGE_SIZES } from "@/lib/cv/page";
+import type { CvFont, CvFontSize, CvLineHeight, CvPageSize, CvSettings, CvSpacing } from "@/lib/cv/schema";
 import { cn } from "@/lib/utils";
 
 interface Swatch {
@@ -54,7 +55,17 @@ const spacings: { value: CvSpacing; label: string }[] = [
   { value: "compact", label: "Compact" },
   { value: "normal", label: "Normal" },
   { value: "relaxed", label: "Relaxed" },
+  { value: "spacious", label: "Extra space" },
 ];
+
+const lineHeights: { value: CvLineHeight; label: string }[] = [
+  { value: "tight", label: "Tight" },
+  { value: "normal", label: "Normal" },
+  { value: "relaxed", label: "Relaxed" },
+  { value: "loose", label: "Extra loose" },
+];
+
+const pageSizes = (Object.keys(PAGE_SIZES) as CvPageSize[]).map((value) => ({ value, label: PAGE_SIZES[value].label }));
 
 const labelClass = "mb-1 block text-xs font-semibold text-ink-soft";
 
@@ -188,8 +199,24 @@ export function DesignControls({
       />
       <MiniSelect
         compact={compact}
+        prefix="Page"
+        label="Page size"
+        value={settings.pageSize}
+        options={pageSizes}
+        onValue={(pageSize) => onChange({ pageSize: pageSize as CvPageSize })}
+      />
+      <MiniSelect
+        compact={compact}
+        prefix="Lines"
+        label="Line spacing"
+        value={settings.lineHeight}
+        options={lineHeights}
+        onValue={(lineHeight) => onChange({ lineHeight: lineHeight as CvLineHeight })}
+      />
+      <MiniSelect
+        compact={compact}
         prefix="Spacing"
-        label="Spacing"
+        label="Section spacing"
         value={settings.spacing}
         options={spacings}
         onValue={(spacing) => onChange({ spacing: spacing as CvSpacing })}

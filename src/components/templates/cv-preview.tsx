@@ -2,23 +2,22 @@
 
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { CvDocument, CvSettings } from "@/lib/cv/schema";
+import { pageSpec, type PageSpec } from "@/lib/cv/page";
 import { CvSheet } from "./cv-sheet";
 import { getTemplate } from "./registry";
 
 /*
   All pagination maths is in sheet units: 794 units is the width of an A4
-  page, whatever size the preview is drawn at.
+  page (other sizes scale from that), whatever size the preview is drawn at.
 */
-const SHEET_WIDTH = 794;
-const PAGE_HEIGHT = (SHEET_WIDTH * 297) / 210;
 /** Blank margin kept at the top of continuation pages and the foot of every page. */
 const PAGE_MARGIN = 44;
 const MAX_PAGES = 8;
 /** The widest the page is drawn in full view, where there is room for more than its true size. */
 const FULL_VIEW_WIDTH = 1100;
 /** An entry is moved to the next page whole unless it is taller than this. */
-const KEEP_TOGETHER_LIMIT = PAGE_HEIGHT * 0.5;
 
 interface Block {
   top: number;
@@ -45,17 +44,18 @@ function extentOf(element: Element): { top: number; bottom: number; height: numb
 }
 
 /** The pieces that must not be cut by a page edge: lines of text, photos and short entries. */
-function readBlocks(sheet: HTMLElement): Block[] {
+function readBlocks(sheet: HTMLElement, spec: PageSpec): Block[] {
   const frame = sheet.getBoundingClientRect();
   if (!frame.width || !frame.height) return [];
-  const scale = SHEET_WIDTH / frame.width;
+  const scale = spec.width / frame.width;
+  const keepLimit = spec.height * 0.5;
   const blocks: Block[] = [];
   for (const element of sheet.querySelectorAll("*")) {
     const rect = extentOf(element);
     if (!rect.height) continue;
     const top = (rect.top - frame.top) * scale;
     const bottom = (rect.bottom - frame.top) * scale;
-    const keepTogether = element.classList.contains("cv-entry") && bottom - top < KEEP_TOGETHER_LIMIT;
+    const keepTogether = element.classList.contains("cv-entry") && bottom - top < keepLimit;
     if (keepTogether || element.tagName === "IMG" || hasOwnText(element)) {
       blocks.push({ top, bottom, isTitle: element.classList.contains("cv-section-title") });
     }
@@ -64,14 +64,14 @@ function readBlocks(sheet: HTMLElement): Block[] {
 }
 
 /** Where each page starts, measured down the unbroken sheet. Always begins with 0. */
-function paginate(sheet: HTMLElement): number[] {
-  const blocks = readBlocks(sheet);
+function paginate(sheet: HTMLElement, spec: PageSpec): number[] {
+  const blocks = readBlocks(sheet, spec);
   const contentEnd = blocks.reduce((end, block) => Math.max(end, block.bottom), 0);
   const starts = [0];
 
   while (starts.length < MAX_PAGES) {
     const start = starts[starts.length - 1];
-    const limit = start + PAGE_HEIGHT - PAGE_MARGIN - (start === 0 ? 0 : PAGE_MARGIN);
+    const limit = start + spec.height - PAGE_MARGIN - (start === 0 ? 0 : PAGE_MARGIN);
     if (contentEnd <= limit) break;
 
     // Pull the break up until it sits between blocks, and never straight after a section heading.
@@ -96,10 +96,10 @@ function paginate(sheet: HTMLElement): number[] {
 }
 
 /** Hides everything on the sheet that belongs to another page. Backgrounds of columns that span pages stay. */
-function showSlice(sheet: HTMLElement, start: number, end: number) {
+function showSlice(sheet: HTMLElement, start: number, end: number, spec: PageSpec) {
   const frame = sheet.getBoundingClientRect();
   if (!frame.width || !frame.height) return;
-  const scale = SHEET_WIDTH / frame.width;
+  const scale = spec.width / frame.width;
   for (const element of sheet.querySelectorAll<HTMLElement>("*")) {
     const rect = extentOf(element);
     const top = (rect.top - frame.top) * scale;
@@ -130,13 +130,16 @@ interface CvPreviewProps {
 export function CvPreview({ cv, settings, children, actions }: CvPreviewProps) {
   const [starts, setStarts] = useState<number[]>([0]);
   const [page, setPage] = useState(0);
-  const [fit, setFit] = useState(true);
+  // Open at the full width of the panel so the text is readable. Shrinking the whole page to fit the
+  // screen height leaves the page about 400px wide and the text about 5px tall, which looks blurry.
+  const [fit, setFit] = useState(false);
   const [fullView, setFullView] = useState(false);
   const [, setLayoutVersion] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const shownRef = useRef<HTMLDivElement>(null);
   const firstPageRef = useRef<HTMLDivElement>(null);
 
+  const spec = pageSpec(settings.pageSize);
   const pageCount = starts.length;
   const current = Math.min(page, pageCount - 1);
   const singleColumn = getTemplate(settings.templateId).columns === 1;
@@ -154,8 +157,8 @@ export function CvPreview({ cv, settings, children, actions }: CvPreviewProps) {
       const rect = stage.getBoundingClientRect();
       if (!rect.width) return;
       const visibleHeight = Math.min(rect.height, window.innerHeight - rect.top) - 14;
-      const byHeight = (Math.max(visibleHeight, 240) * 210) / 297;
-      const widest = fullView ? FULL_VIEW_WIDTH : SHEET_WIDTH;
+      const byHeight = (Math.max(visibleHeight, 240) * spec.width) / spec.height;
+      const widest = fullView ? FULL_VIEW_WIDTH : spec.width;
       const width = Math.floor(Math.min(stage.clientWidth, widest, fit ? byHeight : Infinity));
       if (width === lastWidth) return;
       lastWidth = width;
@@ -180,7 +183,7 @@ export function CvPreview({ cv, settings, children, actions }: CvPreviewProps) {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [fit, fullView]);
+  }, [fit, fullView, spec.width, spec.height]);
 
   // Full view covers the whole window: Escape closes it and the page behind stops scrolling.
   useEffect(() => {
@@ -204,26 +207,26 @@ export function CvPreview({ cv, settings, children, actions }: CvPreviewProps) {
   useLayoutEffect(() => {
     const measured = (current === 0 ? shownRef : firstPageRef).current?.querySelector<HTMLElement>(".cv-sheet");
     if (!measured) return;
-    const next = paginate(measured);
+    const next = paginate(measured, spec);
     if (!sameStarts(next, starts)) {
       setStarts(next);
       return;
     }
     const shown = shownRef.current?.querySelector<HTMLElement>(".cv-sheet");
-    if (shown) showSlice(shown, starts[current], starts[current + 1] ?? Infinity);
+    if (shown) showSlice(shown, starts[current], starts[current + 1] ?? Infinity, spec);
   });
 
   const shift = current === 0 ? 0 : starts[current] - PAGE_MARGIN;
   const pageStyle = {
     width: "var(--page-w, 100%)",
-    aspectRatio: "210 / 297",
+    aspectRatio: `${spec.width} / ${spec.height}`,
     containerType: "inline-size",
     "--cv-pages": pageCount,
   } as CSSProperties;
   const iconButton =
     "rounded-md border-2 border-line bg-paper p-1 text-ink hover:border-ink-soft disabled:pointer-events-none disabled:opacity-40";
 
-  return (
+  const view = (
     <div
       className={
         fullView ? "fixed inset-0 z-[60] flex flex-col bg-desk-deep p-4" : "flex min-h-0 flex-1 flex-col"
@@ -299,7 +302,7 @@ export function CvPreview({ cv, settings, children, actions }: CvPreviewProps) {
           )}
           <div
             ref={shownRef}
-            style={shift ? { transform: `translateY(calc(100cqw / ${SHEET_WIDTH} * ${-shift}))` } : undefined}
+            style={shift ? { transform: `translateY(calc(100cqw / ${spec.width} * ${-shift}))` } : undefined}
           >
             <CvSheet cv={cv} settings={settings} flow />
           </div>
@@ -307,11 +310,15 @@ export function CvPreview({ cv, settings, children, actions }: CvPreviewProps) {
             <div
               aria-hidden="true"
               className="absolute inset-x-0 top-0 bg-white"
-              style={{ height: `calc(100cqw / ${SHEET_WIDTH} * ${PAGE_MARGIN})` }}
+              style={{ height: `calc(100cqw / ${spec.width} * ${PAGE_MARGIN})` }}
             />
           )}
         </div>
       </div>
     </div>
   );
+
+  // The preview panel is sticky, which traps a fixed overlay inside its own stacking context and lets the
+  // builder's step bar paint over it. Full view is therefore drawn directly in <body>.
+  return fullView ? createPortal(view, document.body) : view;
 }

@@ -3,7 +3,8 @@
  * browser-supplied MIME type.
  */
 
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// Netlify (and Vercel) functions reject request bodies above roughly 4.5 MB, so stay under that.
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_UNZIPPED_BYTES = 60 * 1024 * 1024;
 
 export type UploadKind = "pdf" | "docx";
@@ -32,7 +33,7 @@ export function readZipDirectory(buffer: Buffer): { names: string[]; uncompresse
 export function checkUpload(buffer: Buffer): FileCheck {
   if (buffer.length === 0) return { ok: false, message: "That file is empty. Choose a PDF or Word (.docx) CV." };
   if (buffer.length > MAX_UPLOAD_BYTES) {
-    return { ok: false, message: "That file is larger than 5 MB. Export a smaller PDF or remove large images, then try again." };
+    return { ok: false, message: "That file is larger than 4 MB. Export a smaller PDF or remove large images, then try again." };
   }
 
   // PDF: "%PDF-" within the first kilobyte (some writers add a few leading bytes).

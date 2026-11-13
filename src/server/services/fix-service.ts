@@ -151,6 +151,43 @@ export async function parseUpload(buffer: Buffer, useAi: boolean): Promise<Parse
   return { cv, score: scoreCv(cv), mode, fileChecks, languageIssues, notices };
 }
 
+// ---------------------------------------------------------------- arrange (builder)
+
+export const MAX_ARRANGE_CHARS = 20_000;
+
+/**
+ * Turns anything the person pastes (an old CV, notes, a LinkedIn "About" page) into a
+ * structured CV. Uses AI when available, otherwise the rule-based reader.
+ */
+export async function arrangeText(text: string, useAi: boolean): Promise<{ cv: CvDocument; mode: FixMode; notices: string[] }> {
+  const clean = text.trim().slice(0, MAX_ARRANGE_CHARS);
+  if (clean.length < 40) throw new FixError(422, "Paste a little more text (at least a few lines) so there is something to arrange.");
+
+  if (useAi && aiConfigured()) {
+    try {
+      const parsed = await runStructured({
+        task: "parse",
+        system: prompts.parse,
+        user: `Transcribe this CV.
+
+${wrapUntrusted("cv_document", clean)}`,
+        schema: parsedCvSchema,
+      });
+      const cv = fromAi(parsed);
+      if (!isEmptyCv(cv)) return { cv, mode: "ai", notices: [] };
+    } catch (error) {
+      if (!(error instanceof AiError)) throw error;
+    }
+  }
+  const cv = heuristicParse(clean);
+  if (isEmptyCv(cv)) throw new FixError(422, "No CV content was found in that text.");
+  return {
+    cv,
+    mode: "basic",
+    notices: ["The AI was unavailable, so a simpler reader was used. Check each section carefully."],
+  };
+}
+
 // ---------------------------------------------------------------- rewrite
 
 export type RewriteEvent =

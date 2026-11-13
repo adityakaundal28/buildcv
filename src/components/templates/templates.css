@@ -1,13 +1,15 @@
 /*
   CV templates.
-  Every size is a multiple of --u, which is 1px when the sheet is A4 width
-  (794px) and shrinks in proportion inside smaller frames. The same markup
+  Every size is a multiple of --u, which is 1px when the sheet is full width
+  (--cv-page-w, 794px for A4) and shrinks in proportion inside smaller frames. The same markup
   therefore works as a thumbnail, as the live preview and as the PDF source.
   All text is real, selectable text in a logical reading order (ATS-safe).
 */
 .cv-frame {
   container-type: inline-size;
-  aspect-ratio: 210 / 297;
+  --cv-page-w: 794;
+  --cv-page-h: 1123;
+  aspect-ratio: var(--cv-page-w) / var(--cv-page-h);
   background: #fff;
   overflow: hidden;
 }
@@ -19,7 +21,8 @@
 }
 
 .cv-sheet {
-  --u: calc(100cqw / 794);
+  --u: calc(100cqw / var(--cv-page-w, 794));
+  --cv-lh: 1;
   --cv-accent: #1d3f72;
   --cv-gap: 1;
   --cv-text: #1c2430;
@@ -33,11 +36,11 @@
   box-sizing: border-box;
   display: grid;
   /* --cv-pages lets the paged preview stretch side panels to the foot of later pages. */
-  min-height: calc(1122 * var(--u) * var(--cv-pages, 1));
+  min-height: calc(var(--cv-page-h, 1123) * var(--u) * var(--cv-pages, 1));
   background: #fff;
   color: var(--cv-text);
   font-size: calc(10.4 * var(--t));
-  line-height: 1.45;
+  line-height: calc(1.45 * var(--cv-lh));
   text-align: left;
   letter-spacing: 0;
   overflow-wrap: break-word;
@@ -78,6 +81,18 @@
 }
 .cv-sheet[data-spacing="relaxed"] {
   --cv-gap: 1.22;
+}
+.cv-sheet[data-spacing="spacious"] {
+  --cv-gap: 1.55;
+}
+.cv-sheet[data-line="tight"] {
+  --cv-lh: 0.9;
+}
+.cv-sheet[data-line="relaxed"] {
+  --cv-lh: 1.14;
+}
+.cv-sheet[data-line="loose"] {
+  --cv-lh: 1.3;
 }
 
 .cv-sheet h1,
@@ -325,7 +340,7 @@
 .cv-sheet .cv-compact {
   padding: calc(34 * var(--u)) calc(40 * var(--u));
   font-size: calc(9.6 * var(--t));
-  line-height: 1.36;
+  line-height: calc(1.36 * var(--cv-lh));
 }
 .cv-compact .cv-name {
   font-size: calc(21 * var(--t));
@@ -405,4 +420,245 @@
 }
 .cv-margin .cv-section-title {
   color: var(--cv-accent);
+}
+
+/* =====================================================================
+   Additional templates
+   ===================================================================== */
+
+/* ---------- Meridian: accent bar by the name, headings run into a rule ---------- */
+.cv-meridian .cv-header {
+  border-left: calc(5 * var(--u)) solid var(--cv-accent);
+  padding-left: calc(16 * var(--u));
+}
+.cv-meridian .cv-name {
+  color: var(--cv-accent);
+  font-size: calc(27 * var(--t));
+}
+.cv-meridian .cv-section-title {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  color: var(--cv-accent);
+  font-size: calc(10.8 * var(--t));
+  letter-spacing: calc(1.2 * var(--u));
+  text-transform: uppercase;
+}
+.cv-meridian .cv-section-title::after {
+  content: "";
+  flex: 1;
+  height: calc(1 * var(--u));
+  background: color-mix(in srgb, var(--cv-accent) 35%, #fff);
+}
+
+/* ---------- Pinnacle: thick accent edge and a large name ---------- */
+.cv-sheet .cv-pinnacle {
+  border-top: calc(14 * var(--u)) solid var(--cv-accent);
+  padding-top: calc(36 * var(--u));
+}
+.cv-pinnacle .cv-name {
+  font-size: calc(34 * var(--t));
+  font-weight: 800;
+  letter-spacing: calc(-0.5 * var(--u));
+}
+.cv-pinnacle .cv-headline {
+  color: var(--cv-accent);
+  font-weight: 700;
+  font-size: calc(13 * var(--t));
+}
+.cv-pinnacle .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(12 * var(--t));
+  text-transform: uppercase;
+  letter-spacing: calc(1 * var(--u));
+}
+
+/* ---------- Chapter: editorial, light name, small-capital headings ---------- */
+.cv-sheet .cv-chapter {
+  padding: calc(52 * var(--u)) calc(60 * var(--u));
+}
+.cv-chapter .cv-header {
+  flex-direction: column;
+  align-items: flex-start;
+  border-bottom: calc(1 * var(--u)) solid var(--cv-text);
+  padding-bottom: calc(14 * var(--u));
+}
+.cv-chapter .cv-name {
+  font-size: calc(32 * var(--t));
+  font-weight: 300;
+  letter-spacing: calc(0.5 * var(--u));
+}
+.cv-chapter .cv-headline {
+  font-style: italic;
+  color: var(--cv-muted);
+}
+.cv-chapter .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(10.4 * var(--t));
+  font-variant: small-caps;
+  letter-spacing: calc(1.8 * var(--u));
+  border-bottom: calc(0.8 * var(--u)) solid #d6d6d6;
+  padding-bottom: calc(3 * var(--u));
+}
+
+/* ---------- Ribbon: headings sit on solid accent labels ---------- */
+.cv-ribbon .cv-name {
+  color: var(--cv-accent);
+}
+.cv-ribbon .cv-section-title {
+  display: inline-block;
+  background: var(--cv-accent);
+  color: #fff;
+  font-size: calc(10.4 * var(--t));
+  letter-spacing: calc(0.8 * var(--u));
+  text-transform: uppercase;
+  padding: calc(2.5 * var(--u)) calc(10 * var(--u));
+  border-radius: 0 calc(10 * var(--u)) calc(10 * var(--u)) 0;
+  margin-left: calc(-52 * var(--u));
+  padding-left: calc(52 * var(--u));
+}
+
+/* ---------- Timeline: a vertical line and dots beside the entries ---------- */
+.cv-timeline .cv-name {
+  color: var(--cv-accent);
+}
+.cv-timeline .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(12 * var(--t));
+  text-transform: uppercase;
+  letter-spacing: calc(1 * var(--u));
+}
+.cv-timeline .cv-entry {
+  position: relative;
+  padding-left: calc(16 * var(--u));
+  border-left: calc(2 * var(--u)) solid color-mix(in srgb, var(--cv-accent) 40%, #fff);
+}
+.cv-timeline .cv-entry::before {
+  content: "";
+  position: absolute;
+  left: calc(-5.5 * var(--u));
+  top: calc(4 * var(--u));
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+  border-radius: 50%;
+  background: var(--cv-accent);
+}
+
+/* ---------- Boxed: name and contact inside an outlined box ---------- */
+.cv-boxed .cv-header {
+  border: calc(1.6 * var(--u)) solid var(--cv-accent);
+  padding: calc(16 * var(--u)) calc(20 * var(--u));
+}
+.cv-boxed .cv-name {
+  color: var(--cv-accent);
+}
+.cv-boxed .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(11.5 * var(--t));
+  text-transform: uppercase;
+  letter-spacing: calc(1 * var(--u));
+  border-left: calc(4 * var(--u)) solid var(--cv-accent);
+  padding-left: calc(8 * var(--u));
+}
+
+/* ---------- Coastal: light tinted panel on the right ---------- */
+.cv-sheet .cv-coastal {
+  grid-template-columns: 1fr 31%;
+}
+.cv-sheet .cv-coastal .cv-main {
+  grid-column: 1;
+  padding: calc(44 * var(--u)) calc(30 * var(--u)) calc(44 * var(--u)) calc(44 * var(--u));
+}
+.cv-sheet .cv-coastal .cv-side {
+  grid-column: 2;
+  padding: calc(44 * var(--u)) calc(30 * var(--u)) calc(44 * var(--u)) calc(22 * var(--u));
+  background: color-mix(in srgb, var(--cv-accent) 8%, #fff);
+}
+.cv-coastal .cv-name,
+.cv-coastal .cv-headline {
+  color: var(--cv-accent);
+}
+.cv-coastal .cv-section-title {
+  color: var(--cv-accent);
+}
+.cv-coastal .cv-main .cv-section-title {
+  border-bottom: calc(1.2 * var(--u)) solid var(--cv-accent);
+  padding-bottom: calc(3 * var(--u));
+}
+
+/* ---------- Nordic: dark panel on the right ---------- */
+.cv-sheet .cv-nordic {
+  grid-template-columns: 1fr 31%;
+}
+.cv-sheet .cv-nordic .cv-main {
+  grid-column: 1;
+  padding: calc(44 * var(--u)) calc(30 * var(--u)) calc(44 * var(--u)) calc(44 * var(--u));
+}
+.cv-sheet .cv-nordic .cv-side {
+  grid-column: 2;
+  padding: calc(44 * var(--u)) calc(30 * var(--u)) calc(44 * var(--u)) calc(24 * var(--u));
+  background: var(--cv-accent);
+  color: #fff;
+}
+.cv-nordic .cv-side .cv-section-title {
+  color: #fff;
+  font-size: calc(10.8 * var(--t));
+  text-transform: uppercase;
+  letter-spacing: calc(1.2 * var(--u));
+  border-bottom: calc(1 * var(--u)) solid rgb(255 255 255 / 0.45);
+  padding-bottom: calc(3 * var(--u));
+}
+.cv-nordic .cv-main .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(12.5 * var(--t));
+}
+.cv-nordic .cv-name {
+  color: var(--cv-accent);
+}
+
+/* ---------- Oxford: coloured top bar, white side column, fine divider ---------- */
+.cv-sheet .cv-oxford {
+  border-top: calc(10 * var(--u)) solid var(--cv-accent);
+  grid-template-columns: 30% 1fr;
+}
+.cv-sheet .cv-oxford .cv-side {
+  border-right: calc(1 * var(--u)) solid color-mix(in srgb, var(--cv-accent) 45%, #fff);
+  margin: calc(34 * var(--u)) 0;
+  padding: 0 calc(22 * var(--u)) 0 calc(30 * var(--u));
+}
+.cv-sheet .cv-oxford .cv-main {
+  padding-top: calc(34 * var(--u));
+}
+.cv-oxford .cv-name {
+  color: var(--cv-accent);
+}
+.cv-oxford .cv-section-title {
+  color: var(--cv-accent);
+  font-size: calc(10.8 * var(--t));
+  text-transform: uppercase;
+  letter-spacing: calc(1.2 * var(--u));
+}
+
+/* ---------- Prism: tinted left panel and an accent band behind the name ---------- */
+.cv-prism .cv-side {
+  background: color-mix(in srgb, var(--cv-accent) 11%, #fff);
+}
+.cv-sheet .cv-prism .cv-main {
+  padding-top: 0;
+}
+.cv-prism .cv-main .cv-header {
+  background: var(--cv-accent);
+  color: #fff;
+  margin: 0 calc(-40 * var(--u)) 0 calc(-30 * var(--u));
+  padding: calc(38 * var(--u)) calc(40 * var(--u)) calc(26 * var(--u)) calc(30 * var(--u));
+}
+.cv-prism .cv-main .cv-header + .cv-section {
+  margin-top: calc(24 * var(--u));
+}
+.cv-prism .cv-section-title {
+  color: var(--cv-accent);
+}
+.cv-prism .cv-main .cv-section-title {
+  text-transform: uppercase;
+  letter-spacing: calc(1 * var(--u));
 }

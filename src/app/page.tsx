@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeroMarkup } from "@/components/home/hero-markup";
+import { StreakReward } from "@/components/home/streak-reward";
 import { JsonLd } from "@/components/site/json-ld";
 import { CvSheet } from "@/components/templates/cv-sheet";
 import { templates } from "@/components/templates/registry";
@@ -232,6 +233,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <StreakReward />
     </>
   );
 }

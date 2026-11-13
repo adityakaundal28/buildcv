@@ -4,7 +4,7 @@ import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 
 interface UploadDropProps {
   busy: boolean;
@@ -26,7 +26,7 @@ export function UploadDrop({ busy, progress, error, onFile, onError }: UploadDro
       return;
     }
     if (file.size > MAX_BYTES) {
-      onError("That file is larger than 5 MB. Export a smaller PDF or remove large images, then try again.");
+      onError("That file is larger than 4 MB. Export a smaller PDF or remove large images, then try again.");
       return;
     }
     onFile(file);
@@ -79,7 +79,7 @@ export function UploadDrop({ busy, progress, error, onFile, onError }: UploadDro
           <>
             <FileUp size={40} className="mx-auto" aria-hidden="true" />
             <p className="mt-4 font-display text-2xl font-bold">Drop your CV here</p>
-            <p className="mt-1 text-ink-soft">PDF or Word (.docx), up to 5 MB</p>
+            <p className="mt-1 text-ink-soft">PDF or Word (.docx), up to 4 MB</p>
             <button
               type="button"
               onClick={() => input.current?.click()}

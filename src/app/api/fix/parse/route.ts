@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   // Reject oversized bodies before reading them (allowing a little for multipart framing).
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_UPLOAD_BYTES + 100_000) {
-    return jsonError(413, "That file is larger than 5 MB. Export a smaller PDF or remove large images, then try again.");
+    return jsonError(413, "That file is larger than 4 MB. Export a smaller PDF or remove large images, then try again.");
   }
 
   let file: File;
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return jsonError(400, "The upload did not arrive in one piece. Try again.");
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return jsonError(413, "That file is larger than 5 MB. Export a smaller PDF or remove large images, then try again.");
+    return jsonError(413, "That file is larger than 4 MB. Export a smaller PDF or remove large images, then try again.");
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());

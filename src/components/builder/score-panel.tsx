@@ -1,4 +1,4 @@
-import { Check, CircleAlert } from "lucide-react";
+import { Check, ChevronDown, CircleAlert } from "lucide-react";
 import type { CvScore } from "@/lib/scoring";
 
 export function scoreVerdict(total: number): string {
@@ -27,11 +27,19 @@ export function ScorePanel({ score }: { score: CvScore }) {
           const problems = category.findings.filter((finding) => !finding.ok).length;
           return (
             <li key={category.id} className="border-b border-line last:border-b-0">
-              <details open={problems > 0 && category.score < category.max * 0.7}>
-                <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 sm:px-5">
-                  <span className="flex-1 font-semibold">{category.label}</span>
+              {/* Closed by default so the panel stays short; the arrow opens the reasons for one category. */}
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5 [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1 font-semibold">
+                    {category.label}
+                    {problems > 0 && (
+                      <span className="ml-2 text-sm font-normal text-ink-soft">
+                        {problems} to fix
+                      </span>
+                    )}
+                  </span>
                   <span
-                    className="h-2 w-24 overflow-hidden rounded-full bg-desk-deep"
+                    className="h-2 w-14 shrink-0 overflow-hidden rounded-full bg-desk-deep sm:w-24"
                     role="img"
                     aria-label={`${category.score} out of ${category.max}`}
                   >
@@ -40,9 +48,14 @@ export function ScorePanel({ score }: { score: CvScore }) {
                       style={{ width: `${(category.score / category.max) * 100}%` }}
                     />
                   </span>
-                  <span className="w-12 text-right text-sm tabular-nums text-ink-soft" aria-hidden="true">
+                  <span className="w-11 shrink-0 text-right text-sm tabular-nums text-ink-soft" aria-hidden="true">
                     {category.score}/{category.max}
                   </span>
+                  <ChevronDown
+                    size={18}
+                    aria-hidden="true"
+                    className="shrink-0 text-ink-soft transition-transform group-open:rotate-180"
+                  />
                 </summary>
                 <ul className="space-y-1.5 px-4 pb-4 text-[0.95rem] sm:px-5">
                   {category.findings.map((finding) => (
