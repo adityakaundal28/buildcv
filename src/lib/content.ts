@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
+import { files } from "@/generated/files";
 import matter from "gray-matter";
 import { marked } from "marked";
 import { z } from "zod";
@@ -9,8 +8,6 @@ import { z } from "zod";
  * Files are written by us and shipped with the app, so the rendered HTML is trusted.
  * Everything is read once at module load; pages using it stay fully static.
  */
-
-const CONTENT_DIR = path.join(process.cwd(), "content");
 
 const articleMeta = z.object({
   title: z.string(),
@@ -37,11 +34,12 @@ export interface StaticPage extends z.infer<typeof pageMeta> {
 }
 
 function readDir<T>(dir: string, schema: z.ZodType<T>): (T & { slug: string; html: string; words: number })[] {
-  const full = path.join(CONTENT_DIR, dir);
-  return readdirSync(full)
-    .filter((file) => file.endsWith(".md"))
-    .map((file) => {
-      const { data, content } = matter(readFileSync(path.join(full, file), "utf8"));
+  const prefix = `content/${dir}/`;
+  return Object.keys(files)
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => {
+      const file = key.slice(prefix.length);
+      const { data, content } = matter(files[key]);
       return {
         ...schema.parse(data),
         slug: file.replace(/\.md$/, ""),

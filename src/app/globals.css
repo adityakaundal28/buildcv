@@ -126,6 +126,21 @@ p {
   font-size: 1.3rem;
   font-weight: 700;
 }
+@media (max-width: 640px) {
+  .prose {
+    font-size: 1rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .prose h2 {
+    margin-top: 1.7em;
+    font-size: 1.3rem;
+  }
+  .prose h3 {
+    margin-top: 1.4em;
+    font-size: 1.1rem;
+  }
+}
 .prose ul,
 .prose ol {
   padding-left: 1.4em;

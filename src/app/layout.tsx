@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
+import Script from "next/script";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { ReloadToHome } from "@/components/site/reload-to-home";
@@ -22,17 +23,49 @@ const body = Hanken_Grotesk({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: "Build CV: free CV builder and CV fixer",
+    default: "Online CV Builder: Free AI CV Generator & Resume Editor",
     template: "%s | Build CV",
   },
   description: site.description,
+  applicationName: site.name,
+  keywords: [
+    "online CV builder",
+    "free online CV builder",
+    "AI CV generator",
+    "resume edit AI",
+    "resume edit online free",
+    "resume edit PDF",
+    "resume edit template",
+    "how to make a resume",
+    "how to edit resume on Indeed",
+  ],
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
   alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
   openGraph: {
     type: "website",
     siteName: site.name,
-    title: "Build CV: free CV builder and CV fixer",
+    locale: "en_GB",
+    title: "Online CV Builder: Free AI CV Generator & Resume Editor",
     description: site.description,
     url: site.url,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Online CV Builder: Free AI CV Generator & Resume Editor",
+    description: site.description,
   },
 };
 
@@ -50,6 +83,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <Script
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-5TVWBM7S"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
       </head>
       <body className="flex min-h-full flex-col">
         <a

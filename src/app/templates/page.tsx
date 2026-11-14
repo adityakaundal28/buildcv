@@ -5,9 +5,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { sampleCv } from "@/lib/cv/sample";
 
 export const metadata: Metadata = {
-  title: "CV templates",
+  title: "Free Resume Edit Templates: ATS-Friendly CV Templates",
   description:
-    "Free CV templates built to be read by applicant tracking systems: single-column and two-column layouts with real, selectable text.",
+    "Free editable CV and resume templates built for applicant tracking systems. Single and two-column layouts with real text. Edit online and download.",
   alternates: { canonical: "/templates" },
 };
 

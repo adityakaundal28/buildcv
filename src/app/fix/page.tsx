@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { FixFlow } from "@/components/fix/fix-flow";
 
 export const metadata: Metadata = {
-  title: "Fix my CV: free CV checker and rewrite",
+  title: "Resume Edit Online Free: AI CV Checker & Rewrite",
   description:
-    "Upload your CV as a PDF or Word file to get a score out of 100 with clear reasons, then a suggested rewrite you accept or reject line by line. Free.",
+    "Edit your resume PDF online for free. Upload a PDF or Word CV, get a score out of 100, then accept or reject AI rewrites line by line.",
   alternates: { canonical: "/fix" },
 };
 

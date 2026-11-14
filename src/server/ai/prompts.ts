@@ -1,11 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
-import path from "node:path";
+import { files } from "@/generated/files";
 
 export const PROMPT_VERSION = "v1";
 
 function load(name: string): string {
-  return readFileSync(path.join(process.cwd(), "prompts", PROMPT_VERSION, `${name}.md`), "utf8").trim();
+  return files[`prompts/${PROMPT_VERSION}/${name}.md`].trim();
 }
 
 export const prompts = {

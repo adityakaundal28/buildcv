@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { examples } from "@/content/examples";
-import { articles } from "@/lib/content";
+import { articles, getPage } from "@/lib/content";
 import { site } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -20,7 +20,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/cookies", priority: 0.2 },
   ];
   return [
-    ...fixed.map(({ path, priority }) => ({ url: `${site.url}${path}`, priority })),
+    ...fixed.map(({ path, priority }) => {
+      let lastModified: string | undefined;
+      try {
+        lastModified = getPage(path.slice(1)).updated ?? undefined;
+      } catch {
+        // not a markdown page
+      }
+      return { url: `${site.url}${path}`, priority, ...(lastModified ? { lastModified } : {}) };
+    }),
     ...examples.map((example) => ({ url: `${site.url}/examples/${example.slug}`, priority: 0.7 })),
     ...articles.map((article) => ({
       url: `${site.url}/advice/${article.slug}`,

@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   // Browser binaries must be loaded from node_modules at runtime, not bundled.
   serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
   // The PDF exporter reads the template stylesheet from disk.

@@ -1,12 +1,12 @@
 ---
 title: "Terms of use"
 description: "The terms that apply when you use Build CV."
-updated: "2026-11-12"
+updated: "2026-11-14"
 ---
 
 These terms apply when you use Build CV at buildcvonline.com. By using the site you agree to them.
 
-**Operator:** [operator legal name and postal address to be added before launch].
+**Operator:** Build CV (buildcvonline.com), operated by Aditya Kaundal, Chandigarh, India.
 
 ## The service
 

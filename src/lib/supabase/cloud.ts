@@ -61,6 +61,12 @@ export async function submitClaim(address: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Sends a support ticket. Works for guests too; the server checks the length and the email. */
+export async function raiseTicket(message: string, email: string): Promise<void> {
+  const { error } = await client().rpc("raise_ticket", { p_message: message.trim(), p_email: email.trim() || null });
+  if (error) throw error;
+}
+
 /** 3 to 20 letters, numbers or underscores. The same rule is enforced again in the database. */
 export const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
 

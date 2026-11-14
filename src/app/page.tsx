@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroMarkup } from "@/components/home/hero-markup";
+import { SeoContent } from "@/components/home/seo-content";
+import { RaiseTicket } from "@/components/home/raise-ticket";
 import { StreakReward } from "@/components/home/streak-reward";
 import { JsonLd } from "@/components/site/json-ld";
 import { CvSheet } from "@/components/templates/cv-sheet";
@@ -48,6 +51,12 @@ const benefits = [
   },
 ];
 
+export const metadata: Metadata = {
+  title: { absolute: "Online CV Builder: Free AI CV Generator & Resume Editor" },
+  description: site.description,
+  alternates: { canonical: "/" },
+};
+
 function Steps({ items }: { items: string[] }) {
   return (
     <ol className="mt-5 space-y-4">
@@ -76,6 +85,39 @@ export default function HomePage() {
           name: site.name,
           url: site.url,
           description: site.description,
+          logo: `${site.url}/web-app-manifest-512x512.png`,
+          founder: { "@type": "Person", name: "Aditya Kaundal" },
+          address: { "@type": "PostalAddress", addressLocality: "Chandigarh", addressCountry: "IN" },
+          contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: site.contactEmail, url: `${site.url}/contact` },
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: site.name,
+          alternateName: "Online CV Builder",
+          url: site.url,
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "Build CV: Online CV Builder",
+          url: site.url,
+          description: site.description,
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Any",
+          browserRequirements: "Requires a modern web browser",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
+          featureList: [
+            "Free online CV builder",
+            "AI CV generator and rewrite",
+            "Edit resume PDF online free",
+            "ATS-friendly resume templates",
+            "Download as PDF, Word or text",
+          ],
         }}
       />
       <JsonLd
@@ -90,14 +132,13 @@ export default function HomePage() {
         }}
       />
 
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-12 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-12 pt-8 lg:grid-cols-[1.05fr_1fr] lg:pt-10">
         <div>
-          <h1 className="text-[clamp(2.6rem,6.2vw,4.6rem)] font-extrabold">Build a CV that gets interviews</h1>
-          <p className="mt-6 max-w-[34rem] text-lg text-ink-soft">
-            Start from a blank template, or upload the CV you already have and see it scored and rewritten line by
-            line. Either way you leave with a file employers&apos; systems can read.
+          <h1 className="text-[clamp(2.2rem,4.6vw,3.6rem)] font-extrabold leading-[1.05]">Online CV builder that gets you interviews</h1>
+          <p className="mt-4 max-w-[34rem] text-lg text-ink-soft">
+            A free AI CV generator: start from a template, or upload your resume to edit it online.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
+          <div className="mt-6 flex flex-wrap gap-4">
             <ButtonLink href="/builder" size="lg">
               Build my CV
             </ButtonLink>
@@ -105,9 +146,25 @@ export default function HomePage() {
               Fix my CV
             </ButtonLink>
           </div>
-          <p className="mt-6 text-[0.95rem] font-medium">
+          <p className="mt-4 text-[0.95rem] font-medium">
             Free to use. No watermark. No sign-up to download.
           </p>
+          <nav aria-label="About and legal" className="mt-5">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-ink-soft">
+              {[
+                ["/about", "About Us"],
+                ["/contact", "Contact Us"],
+                ["/privacy", "Privacy Policy"],
+                ["/terms", "Terms & Conditions"],
+              ].map(([href, label]) => (
+                <li key={href}>
+                  <Link href={href} className="hover:text-ink hover:underline">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
         <HeroMarkup />
       </section>
@@ -140,7 +197,7 @@ export default function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="templates" className="text-4xl font-bold">
-              Templates that put the words first
+              Resume edit templates that put the words first
             </h2>
             <p className="mt-3 max-w-xl text-ink-soft">
               Each one changes colour, font and spacing, and you can swap between them without retyping a thing.
@@ -184,6 +241,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <SeoContent />
+
       <section aria-labelledby="reviews" className="mx-auto max-w-6xl px-5 py-20">
         <h2 id="reviews" className="text-4xl font-bold">
           What people say
@@ -194,10 +253,10 @@ export default function HomePage() {
         </p>
       </section>
 
-      <section id="questions" aria-labelledby="questions-title" className="border-t border-line bg-paper">
+      <section id="faq" aria-labelledby="faq-title" className="border-t border-line bg-paper">
         <div className="mx-auto max-w-3xl px-5 py-20">
-          <h2 id="questions-title" className="text-4xl font-bold">
-            Questions
+          <h2 id="faq-title" className="text-4xl font-bold">
+            Frequently Asked Questions (FAQ)
           </h2>
           <div className="mt-8 border-b border-line">
             {faq.map((item) => (
@@ -234,6 +293,7 @@ export default function HomePage() {
         </div>
       </section>
       <StreakReward />
+      <RaiseTicket />
     </>
   );
 }

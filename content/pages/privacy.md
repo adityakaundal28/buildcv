@@ -1,12 +1,12 @@
 ---
 title: "Privacy policy"
 description: "What Build CV collects, why, where it is stored, how long it is kept and how to delete it."
-updated: "2026-11-12"
+updated: "2026-11-14"
 ---
 
 A CV contains personal information, so this page is written to be read. It describes what Build CV does with your data.
 
-**Who is responsible:** Build CV is operated by [operator legal name and postal address to be added before launch]. Contact: see the [contact page](/contact).
+**Who is responsible:** Build CV (buildcvonline.com) is operated by Aditya Kaundal, Chandigarh, India. Contact: see the [contact page](/contact).
 
 ## The short version
 

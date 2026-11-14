@@ -1,12 +1,11 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
+import { files } from "@/generated/files";
 import { createElement } from "react";
 import { CvSheet } from "@/components/templates/cv-sheet";
 import { pageSpec } from "@/lib/cv/page";
 import type { CvDocument, CvSettings } from "@/lib/cv/schema";
 
 // Same stylesheet the live preview uses, so the PDF matches it.
-const templateCss = readFileSync(path.join(process.cwd(), "src/components/templates/templates.css"), "utf8");
+const templateCss = files["templates.css"];
 
 const printCss = (size: string, width: number) => `
 @page { size: ${size}; margin: 0; }

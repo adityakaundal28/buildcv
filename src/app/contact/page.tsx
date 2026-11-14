@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/site/json-ld";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -10,8 +11,17 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-14">
-      <h1 className="text-5xl font-extrabold">Contact</h1>
+    <div className="mx-auto max-w-3xl px-5 py-8 sm:py-14">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ContactPage",
+          name: "Contact Build CV",
+          url: `${site.url}/contact`,
+          isPartOf: { "@type": "WebSite", name: site.name, url: site.url },
+        }}
+      />
+      <h1 className="text-[clamp(1.75rem,7vw,3rem)] font-extrabold break-words">Contact</h1>
       <div className="prose mt-8">
         <p>
           Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. We read everything and aim to reply

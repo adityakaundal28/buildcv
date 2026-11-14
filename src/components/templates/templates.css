@@ -6,6 +6,9 @@
   All text is real, selectable text in a logical reading order (ATS-safe).
 */
 .cv-frame {
+  /* Defaults only: the chosen colours are set inline on this same element and win. */
+  --cv-accent: #1d3f72;
+  --cv-text: #1c2430;
   container-type: inline-size;
   --cv-page-w: 794;
   --cv-page-h: 1123;
@@ -23,9 +26,7 @@
 .cv-sheet {
   --u: calc(100cqw / var(--cv-page-w, 794));
   --cv-lh: 1;
-  --cv-accent: #1d3f72;
   --cv-gap: 1;
-  --cv-text: #1c2430;
   /* Secondary text (dates, contact line) is a lighter tint of the chosen text colour. */
   --cv-muted: color-mix(in srgb, var(--cv-text) 74%, #fff);
   /* Type is sized in --t so the text-size setting scales every font size together. */

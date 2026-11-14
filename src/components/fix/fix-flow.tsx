@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, CircleAlert, Pencil } from "lucide-react";
+import { Check, CircleAlert, Eye, Pencil, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScorePanel } from "@/components/builder/score-panel";
 import { DesignControls } from "@/components/builder/design-controls";
 import { CvPreview } from "@/components/templates/cv-preview";
@@ -16,6 +16,7 @@ import { applyChanges, currentText, type Change } from "@/lib/fix/changes";
 import type { KeywordGap } from "@/lib/fix/keywords";
 import { scoreCv, type Finding } from "@/lib/scoring";
 import { ChangeList, type Decision } from "./change-list";
+import { DownloadMenu } from "./download-menu";
 import { EditHint } from "./edit-hint";
 import { UploadDrop } from "./upload-drop";
 
@@ -140,6 +141,17 @@ export function FixFlow() {
     result: null,
   });
   const resultTop = useRef<HTMLDivElement>(null);
+  // On phones the preview is hidden until asked for, then covers the screen.
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [previewOpen]);
 
   const initialScore = useMemo(() => (parsed ? scoreCv(parsed.cv) : null), [parsed]);
   const score = useMemo(() => (cv ? scoreCv(cv) : null), [cv]);
@@ -332,6 +344,14 @@ export function FixFlow() {
             <Pencil size={18} aria-hidden="true" />
             Edit and download
           </Button>
+          <Button size="lg" variant="secondary" onClick={() => setPreviewOpen(true)} className="mt-3 w-full sm:w-auto lg:hidden">
+            <Eye size={18} aria-hidden="true" />
+            View full CV
+          </Button>
+          <Button size="lg" variant="secondary" onClick={startOver} className="mt-3 w-full sm:ml-3 sm:w-auto lg:hidden">
+            <Upload size={18} aria-hidden="true" />
+            Upload another CV
+          </Button>
           <Notices items={parsed.notices} />
 
           <div className="mt-6">
@@ -506,14 +526,41 @@ export function FixFlow() {
 
         <section
           aria-label="CV preview"
-          className="hidden flex-col lg:sticky lg:top-4 lg:flex lg:h-[calc(100vh-2rem)] lg:self-start lg:rounded-xl lg:bg-desk-deep lg:p-4"
+          className={
+            "flex-col lg:sticky lg:top-4 lg:flex lg:h-[calc(100vh-2rem)] lg:self-start lg:rounded-xl lg:bg-desk-deep lg:p-4 " +
+            (previewOpen ? "fixed inset-0 z-40 flex bg-desk-deep p-4 pt-16" : "hidden")
+          }
         >
+          {previewOpen && (
+            <Button
+              variant="secondary"
+              onClick={() => setPreviewOpen(false)}
+              className="fixed right-4 top-4 z-50 lg:hidden"
+            >
+              <X size={17} aria-hidden="true" />
+              Close
+            </Button>
+          )}
           <CvPreview
             cv={cv}
             settings={settings}
+            topActions={<DownloadMenu cv={cv} settings={settings} />}
             actions={
               <>
                 <EditHint />
+                <button
+                  type="button"
+                  onClick={startOver}
+                  title="Upload another CV to fix"
+                  aria-label="Upload another CV"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border-2 border-ink bg-paper px-2.5 font-semibold text-ink hover:bg-desk-deep"
+                >
+                  <Upload size={15} aria-hidden="true" />
+                  <span className="whitespace-nowrap">
+                    <span className="sm:hidden">New CV</span>
+                    <span className="hidden sm:inline">Upload another CV</span>
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={openInBuilder}

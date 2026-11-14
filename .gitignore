@@ -54,3 +54,6 @@ next-env.d.ts
 # windows
 Thumbs.db
 Desktop.ini
+
+.open-next
+.wrangler

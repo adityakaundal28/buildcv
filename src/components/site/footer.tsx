@@ -17,7 +17,7 @@ const columns = [
       { href: "/how-to-use", label: "How to use" },
       { href: "/advice", label: "CV advice" },
       { href: "/cover-letter", label: "Cover letters" },
-      { href: "/#questions", label: "Questions" },
+      { href: "/#faq", label: "FAQ" },
     ],
   },
   {

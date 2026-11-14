@@ -1,9 +1,9 @@
 export const site = {
   name: "Build CV",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://buildcvonline.com",
-  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "hello@buildcvonline.com",
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "adityakaundal28@gmail.com",
   description:
-    "Build a professional, ATS-friendly CV in minutes, or upload your current CV and have it scored and rewritten. Free to build, fix and download.",
+    "Free online CV builder with AI. Make a CV in minutes, or upload a PDF or Word resume to edit, score and rewrite it. ATS-friendly templates, no watermark.",
   nav: [
     { href: "/", label: "Home" },
     { href: "/templates", label: "Templates" },
